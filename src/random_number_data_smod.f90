@@ -4,63 +4,112 @@ Submodule ( random_number_data_mod ) random_number_data_smod
 !
 Contains
 !
+!****************************************************************************************************
+!
   Module Procedure RN
 !
-     Real(KIND=rkind)    :: t1, t2, t3, t4, x1, x2, z
-!
-! If the first time called, initialize values
-!   a1, a2, r23, r46, t23, and t46
-!
-     If ( RND%init ) Then
-        Call RND%RN_Init ( )
-        RND%init = .false.
+     If ( Present(Seed) ) Then
+        If ( .not. RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
+           Error Stop "RN: RNQ_Init failed"
+        End If
+        res = Real ( RND%RNQ(), rkind )
+     Else
+        res = Real ( RND%RNQ(), rkind )
      End If
-!
-     If      ( RND%x .eq. 0.0_rkind ) Then
-        RND%x = xz
-     Else If ( RND%x .gt. xmax      ) Then
-        RND%x = xmax - 1.0_rkind
-     Else If ( RND%x .lt. 0.0_rkind ) Then
-        RND%x = - RND%x
-     End If
-!
-     x1    = real ( int ( RND%r23 * RND%x, kind=sikind ), kind=rkind )
-     x2    = RND%x - ( RND%t23 * x1 )
-!
-     t1    = ( RND%a1 * x2 ) + ( RND%a2 * x1 )
-     t2    = real ( int ( RND%r23 * t1, kind=sikind ), kind=rkind )
-     z     = t1 - ( RND%t23 * t2 )
-!
-     t3    = ( RND%t23 * z ) + ( RND%a2 * x2 )
-     t4    = real ( int ( RND%r46 * t3, kind=sikind ), kind=rkind )
-     RND%x = t3 - ( RND%t46 * t4 )
-!
-     r     = RND%r46 * RND%x
 !
   End Procedure RN
 !
-  Module Procedure RN_Init
+!****************************************************************************************************
 !
-    Integer(KIND=ikind) :: i
+  Module Procedure RNQ
 !
-    RND%r23 = 1.0_rkind
-    RND%r46 = 1.0_rkind
-    RND%t23 = 1.0_rkind
-    RND%t46 = 1.0_rkind
+     Integer(KIND=sikind) :: r_hi, r_lo
 !
-    Do i = 1, 23
-       RND%r23 = 0.5_rkind * RND%r23
-       RND%t23 = 2.0_rkind * RND%t23
+     If ( Present ( Seed ) ) Then
+        If ( .not. RNQ_Init ( RND, Seed ) ) Then
+           Error Stop "RNQ: RNQ_Init failed"
+        Else
+           res = HUGE(1.0_srkind)
+        End If
+     Else
+!
+! Logical right shifts via ishft(..., -k) extract unsigned top bits
+! 1. Top 53 bits from first generator
+        r_hi = ishft ( RND%gen_hi%Xoshiro_Next(), -11 )
+!
+! 2. Top 60 bits from second generator
+        r_lo = ishft ( RND%gen_lo%Xoshiro_Next(),  -4 )
+!
+! Combine into [0, 1) without rounding collisions
+        res = Real ( r_hi, srkind ) * scale_hi + Real ( r_lo, srkind ) * scale_lo
+!
+     End If
+!
+   End Procedure RNQ
+!
+!****************************************************************************************************
+!
+   Module Procedure Xoshiro_Next
+!
+     Integer(KIND=sikind) ::  t
+!
+     res       = ishftc ( this%s(2) * 5,        7 ) * 9_sikind
+!
+     t         = ishft  ( this%s(2), 17           )
+!
+     this%s(3) = ieor   ( this%s(3), this%s(1)    )
+     this%s(4) = ieor   ( this%s(4), this%s(2)    )
+     this%s(2) = ieor   ( this%s(2), this%s(3)    )
+     this%s(1) = ieor   ( this%s(1), this%s(4)    )
+!
+     this%s(3) = ieor   ( this%s(3), t            )
+     this%s(4) = ishftc ( this%s(4), 45           )
+!
+   End Procedure Xoshiro_Next
+!
+!****************************************************************************************************
+!
+  Function RNQ_Init ( this, Seed ) Result ( Success )
+!
+    Implicit None
+!
+    Type ( Random_Number_Data ), Intent(inout) :: this
+    Integer(KIND=sikind),        Intent(in)    :: Seed
+    Logical                                    :: Success
+!
+    Integer(KIND=sikind)                       :: sm_state
+    Integer(KIND=ikind)                        :: i
+!
+    Success = .false.
+!
+    sm_state = Seed
+    Do i = 1, 4
+       this%gen_hi%s(i) = splitmix64(sm_state)
+    End Do
+    Do i = 1, 4
+       this%gen_lo%s(i) = splitmix64(sm_state)
     End Do
 !
-    Do i = 1, 46
-       RND%r46 = 0.5_rkind * RND%r46
-       RND%t46 = 2.0_rkind * RND%t46
-    End Do
+    Success = .true.
 !
-    RND%a1 = real ( int ( RND%r23 * a, kind=ikind ), kind=rkind )
-    RND%a2 = a - ( RND%t23 * RND%a1 )
+  End Function RNQ_Init
 !
-  End Procedure RN_Init
+!****************************************************************************************************
+!
+   Pure Function SplitMix64 ( state ) Result ( r )
+!
+     Implicit None
+!
+     integer(KIND=sikind), intent(in) :: state
+     integer(KIND=sikind)             :: r, z
+!
+     z = state                        + Seed1
+     z = ieor ( z, ishft ( z, -30 ) ) * Seed2
+     z = ieor ( z, ishft ( z, -27 ) ) * Seed3
+     r = ieor ( z, ishft ( z, -31 ) )
+!
+   End Function SplitMix64
+!
+!****************************************************************************************************
 !
 End Submodule random_number_data_smod

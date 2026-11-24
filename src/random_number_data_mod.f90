@@ -1,27 +1,28 @@
 Module random_number_data_mod
 !
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!====================================================================================================
 !
-! Licensed under GNU LGPL license
+! Uniform Random Number Generator (rkind and srkind) in the interval [0,1)
 !
-! Reference:
+! Google AI: Combine two 64-bit xoshiroda256** generators to fill the 113-bit
+!            significand of an IEEE 754 binary128 float.
 !
-!    David Bailey, Eric Barszcz, John Barton, D Browning, Robert Carter, Leonardo Dagum, Rod Fatoohi,
-!    Samuel Fineberg, Paul Frederickson, Thomas Lasinski, Robert Schreiber, Horst Simon, V Venkatakrishnan,
-!    Sisira Weeratunga, "The NAS Parallel Benchmarks," RNR Technical Report RNR-94-007, March 1994.
-!
-!    Donald Knuth, "The Art of Computer Programming," Volume 2, Seminumerical Algorithms, Third Edition,
-!    Addison Wesley, 1997, ISBN: 0201896842, LC: QA76.6.K64.
-!
-! Fortran 90 version John Burkardt
-!
-! Modified by Robert Singleterry, 2020-Apr-18, NASA Langley Research Center
-! Fortran 2018 and OOP
+! Modified by Robert Singleterry, 2026-Nov-19 for Fortran 2023 and OOP
 !
 ! Usage:
-! number = RND%RN()
+! rkind : number = RND%RN ()
+! srkind: number = RND%RNQ()
 !
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+! The 64-bit (rkind) version calculates the 128-bit (srkind) version and truncates it to rkind.
+!    NOTE: the kinds are not checked, so it is assumed that
+!        rkind = Real64
+!       srkind = Real128
+!        ikind = Int32
+!       srkind = Int64
+!
+! These need to be checked and the kind passed so that I can have just 1 statement.
+!
+!====================================================================================================
 !
   Use kind_parameters_mod
 !
@@ -30,32 +31,63 @@ Module random_number_data_mod
   Private
   Public  :: Random_Number_Data
 !
-  Type Random_Number_Data
-     Private
-     Logical          :: init = .true.
-     Real(KIND=rkind) :: a1, a2
-     Real(KIND=rkind) :: r23, r46, t23, t46
-     Real(KIND=rkind) :: x = 4674638593428523.0_rkind
+!====================================================================================================
+!
+  Type Xoshiro256ss_Data
+     Integer(KIND=sikind), Dimension(4) :: s
   Contains
-     Procedure, Private :: RN_Init
+     Procedure, Public :: Xoshiro_Next
+  End Type Xoshiro256ss_Data
+!
+!====================================================================================================
+!
+  Type Random_Number_Data
+!
+     Private
+!
+     Type ( Xoshiro256ss_Data ) :: gen_hi
+     Type ( Xoshiro256ss_Data ) :: gen_lo
+!
+  Contains
+!
      Procedure, Public  :: RN
+     Procedure, Public  :: RNQ
+!
   End Type Random_Number_Data
 !
-  Real(KIND=rkind), Parameter :: xmax = 70368744177664.0_rkind
-  Real(KIND=rkind), Parameter :: a = 1220703125.0_rkind, xz = 314159265.0_rkind
+!====================================================================================================
+!
+  Integer(KIND=sikind), Parameter :: Seed1 = int(z'9E3779B97F4A7C15', sikind)
+  Integer(KIND=sikind), Parameter :: Seed2 = int(z'BF58476D1CE4E5B9', sikind)
+  Integer(KIND=sikind), Parameter :: Seed3 = int(z'94D049BB133111EB', sikind)
+!
+! Scale factors: 2^(-53) and 2^(-113)
+  Real(KIND=srkind),    Parameter :: scale_hi = 2.0_srkind ** ( -53)
+  Real(KIND=srkind),    Parameter :: scale_lo = 2.0_srkind ** (-113)
+!
+!====================================================================================================
 !
   Interface
 !
-     Module Subroutine RN_Init ( RND )
+     Module Impure Elemental Function Xoshiro_Next ( this ) Result ( res )
        Implicit None
-       Class ( Random_Number_Data ) :: RND
-     End Subroutine RN_Init
+       Class ( Xoshiro256ss_Data ), Intent(inout) :: this
+       Integer(KIND=sikind)                       :: res
+     End Function Xoshiro_Next
 !
-     Module Function RN ( RND ) Result ( r )
+     Module Function RN ( RND, Seed ) Result ( res )
        Implicit None
-       Class ( Random_Number_Data ) :: RND
-       Real(KIND=rkind)             :: r
+       Class ( Random_Number_Data ),  Intent(inout) :: RND
+       Integer(KIND=ikind), Optional, Intent(in)    :: Seed
+       Real(KIND=rkind)                             :: res
      End Function RN
+!
+     Module Function RNQ ( RND, Seed ) Result ( res )
+       Implicit None
+       Class ( Random_Number_Data ),   Intent(inout) :: RND
+       Integer(KIND=sikind), Optional, Intent(in)    :: Seed
+       Real(KIND=srkind)                             :: res
+     End Function RNQ
 !
   End Interface
 !
