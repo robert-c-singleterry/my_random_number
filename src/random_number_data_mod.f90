@@ -45,6 +45,8 @@ Module random_number_data_mod
 !
      Private
 !
+     Logical                    :: Initialized = .false.
+!
      Type ( Xoshiro256ss_Data ) :: gen_hi
      Type ( Xoshiro256ss_Data ) :: gen_lo
 !

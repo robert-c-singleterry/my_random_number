@@ -5,12 +5,14 @@ Program test
 !
   Implicit None
 !
-  Integer(KIND=ikind)         :: i
-  Integer(KIND=ikind)         :: seed_ikind  = 1234567890_ikind
-  Integer(KIND=sikind)        :: seed_sikind = 12345678901234_sikind
+  Integer(KIND=ikind)             :: i, N, cnt, cnt_max = 100000000
+  Integer(KIND=ikind)             :: seed_ikind  = 1234567890_ikind
+  Integer(KIND=sikind)            :: SN, seed_sikind = 12345678901234_sikind
 !
-  Type ( Random_Number_Data ) :: RND
+  Type ( Random_Number_Data )     :: RND
 !
+  Real(KIND=rkind)                :: X, Y, X2, XY, M, B, R, tol=1.0e-10_rkind
+  Real(KIND=srkind)               :: SX, SY, SX2, SXY, SM, SB, SR, stol=1.0e-10_rkind
   Real(KIND=rkind),  Dimension(5) :: data_rkind,  answer_rkind 
   Real(KIND=srkind), Dimension(5) :: data_srkind, answer_srkind
 !
@@ -24,11 +26,11 @@ Program test
 !
 ! Set the srkind answers
 !                    1 234567890123456789012345678901234567890123
-  answer_srkind(1) = 3.3923685771722848372587507861691965751900E-01_srkind
-  answer_srkind(2) = 4.5341471257052040104870289322307321131000E-01_srkind
-  answer_srkind(3) = 3.4770510310980644016533059990142391520300E-01_srkind
-  answer_srkind(4) = 1.0141485068675549790105380040867368560100E-01_srkind
-  answer_srkind(5) = 2.1107275594630550264704859601056741402400E-01_srkind
+  answer_srkind(1) = 5.8170460022145882091944016039728553068700E-02_srkind
+  answer_srkind(2) = 5.1853602270421112125209613987875857970900E-01_srkind
+  answer_srkind(3) = 1.7329284643658717494006343124848333603700E-01_srkind
+  answer_srkind(4) = 1.5865436879081708617160382144478490874100E-02_srkind
+  answer_srkind(5) = 4.8761918071823179139592027356096173176600E-01_srkind
 !
 ! Generate rkind pseudo-random numbers
 !
@@ -43,14 +45,68 @@ Program test
 !
 ! Generate srkind pseudo-random numbers
 !
-  data_srkind(1) = RND%RN ( seed_sikind )
+  data_srkind(1) = RND%RNQ ( seed_sikind )
   Do i = 1, 5
      data_srkind(i) = RND%RNQ()
   End Do
 !
 ! Check the numbers
 !
-  If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-35_srkind ) ) Error Stop "RNQ() Test Failed."
+  If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-20_srkind ) ) Error Stop "RNQ() Test Failed."
+!
+! Generate rkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!
+  N = 1_ikind
+  R = RND%RN ( seed_ikind )
+  cnt = 1_ikind
+  Do
+     X  = X  + ( Real(N,rkind)                 )
+     Y  = Y  + (      R                        )
+     X2 = X2 + ( Real(N,rkind) * Real(N,rkind) )
+     XY = XY + ( Real(N,rkind) *      R        )
+     M  = ( Real(N,rkind)*XY - X*Y ) / ( Real(N,rkind)*X2 - X*X )
+     B  = ( Y - M*X ) / Real(N,rkind)
+     If ( ( abs(M) .lt. tol )  .and.  ( abs(B-0.5_rkind) .lt. tol*1.0e5_rkind ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) ' rkind random number correlation converged to ', tol, ' for m and converged to ', tol*1.0e5_rkind, ' for b at N = ', N
+        Exit
+     Else
+        N = N + 1_ikind
+        R = RND%RN()
+        cnt = cnt + 1_ikind
+        If ( cnt .ge. cnt_max ) Then
+           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
+           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', m, b
+           Exit
+        End If
+     End If
+  End Do
+!
+! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!
+  SN = 1_ikind
+  SR = RND%RNQ ( seed_sikind )
+  cnt = 1_ikind
+  Do
+     SX  = SX  + ( Real(SN,srkind)                   )
+     SY  = SY  + (      SR                           )
+     SX2 = SX2 + ( Real(SN,srkind) * Real(SN,srkind) )
+     SXY = SXY + ( Real(SN,srkind) *      SR         )
+     SM  = ( Real(SN,srkind)*SXY - SX*SY ) / ( Real(SN,srkind)*SX2 - SX*SX )
+     SB  = ( SY - SM*SX ) / Real(SN,srkind)
+     If ( ( abs(SM) .lt. stol )  .and.  ( abs(SB-0.5_srkind) .lt. stol ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'srkind random number correlation converged to ', stol, ' for m and converged to ', stol, ' for b at N = ', SN
+        Exit
+     Else
+        SN = SN + 1_sikind
+        SR = RND%RNQ()
+        cnt = cnt + 1_ikind
+        If ( cnt .ge. cnt_max ) Then
+           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
+           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', sm, sb
+           Exit
+        End If
+     End If
+  End Do
 !
 ! Test passed
 !

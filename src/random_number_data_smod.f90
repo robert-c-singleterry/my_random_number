@@ -12,10 +12,8 @@ Contains
         If ( .not. RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
            Error Stop "RN: RNQ_Init failed"
         End If
-        res = Real ( RND%RNQ(), rkind )
-     Else
-        res = Real ( RND%RNQ(), rkind )
      End If
+     res = Real ( RND%RNQ(), rkind )
 !
   End Procedure RN
 !
@@ -28,10 +26,10 @@ Contains
      If ( Present ( Seed ) ) Then
         If ( .not. RNQ_Init ( RND, Seed ) ) Then
            Error Stop "RNQ: RNQ_Init failed"
-        Else
-           res = HUGE(1.0_srkind)
         End If
-     Else
+     End If
+!
+     If ( RND%Initialized ) Then
 !
 ! Logical right shifts via ishft(..., -k) extract unsigned top bits
 ! 1. Top 53 bits from first generator
@@ -42,6 +40,10 @@ Contains
 !
 ! Combine into [0, 1) without rounding collisions
         res = Real ( r_hi, srkind ) * scale_hi + Real ( r_lo, srkind ) * scale_lo
+!
+     Else
+!
+        Error Stop "RNQ: Random Number Generator not initialized"
 !
      End If
 !
@@ -89,6 +91,8 @@ Contains
     Do i = 1, 4
        this%gen_lo%s(i) = splitmix64(sm_state)
     End Do
+!
+    this%Initialized = .true.
 !
     Success = .true.
 !
