@@ -54,6 +54,7 @@ Module random_number_data_mod
 !
      Procedure, Public  :: RN
      Procedure, Public  :: RNQ
+     Procedure, Public  :: get_RN_Init
 !
   End Type Random_Number_Data
 !
@@ -90,6 +91,12 @@ Module random_number_data_mod
        Integer(KIND=sikind), Optional, Intent(in)    :: Seed
        Real(KIND=srkind)                             :: res
      End Function RNQ
+!
+     Module Pure Function get_RN_Init ( RND ) Result ( ans )
+       Implicit None
+       Class ( Random_Number_Data ), Intent(in) :: RND
+       Logical                                  :: ans
+     End Function get_RN_Init
 !
   End Interface
 !

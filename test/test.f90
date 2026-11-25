@@ -35,9 +35,13 @@ Program test
 ! Generate rkind pseudo-random numbers
 !
   data_rkind(1) = RND%RN ( seed_ikind )
-  Do i = 1, 5
-     data_rkind(i) = RND%RN()
-  End Do
+  If ( RND%get_RN_Init() ) Then
+     Do i = 1, 5
+        data_rkind(i) = RND%RN()
+     End Do
+  Else
+     Error Stop "rkind Random number generator not initialized"
+  End If
 !
 ! Check the numbers
 !
@@ -46,9 +50,13 @@ Program test
 ! Generate srkind pseudo-random numbers
 !
   data_srkind(1) = RND%RNQ ( seed_sikind )
-  Do i = 1, 5
-     data_srkind(i) = RND%RNQ()
-  End Do
+  If ( RND%get_RN_Init() ) Then
+     Do i = 1, 5
+        data_srkind(i) = RND%RNQ()
+     End Do
+  Else
+     Error Stop "srkind Random number generator not initialized"
+  End If
 !
 ! Check the numbers
 !

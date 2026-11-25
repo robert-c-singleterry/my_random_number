@@ -18,6 +18,8 @@ Public Functions:
 - RNQ ( seed )
    * seed   - sikind: a seed for the random number generator
    * Result - srkind: a psuedo-random number but do not use
+- get_RN_Init ()
+   * Result - log: the value of the random number initialization flag
 
 Public subroutines:
 - none
@@ -40,8 +42,10 @@ Type ( Random_Number_Data ) :: RND
 data_rkind  = RND%RN ( seed_ikind  )
 data_srkind = RND%RNQ( seed_sikind )
 !
-data_rkind  = RND%RN ()
-data_srkind = RND%RNQ()
+If ( RND%get_RN_Init () ) Then
+   data_rkind  = RND%RN ()
+   data_srkind = RND%RNQ()
+End If
 ```
 
 # Called Objects
