@@ -8,12 +8,26 @@ Contains
 !
   Module Procedure RN
 !
+     Logical :: yes
+!
      If ( Present(Seed) ) Then
         If ( .not. RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
            Error Stop "RN: RNQ_Init failed"
         End If
      End If
-     res = Real ( RND%RNQ(), rkind )
+!
+     If ( Present(debug) ) Then
+        yes = debug
+     Else
+        yes = .false.
+     End If
+!
+     If ( RND%Initialized ) Then
+        res = Real ( RND%RNQ(), rkind )
+        If ( yes ) Write ( *, '(a,1pe26.16)' ) '16 digit random number used = ', res
+     Else
+        Error Stop "RN: Random Number Generator not initialized"
+     End If
 !
   End Procedure RN
 !
@@ -21,12 +35,19 @@ Contains
 !
   Module Procedure RNQ
 !
-     Integer(KIND=sikind) :: r_hi, r_lo
+  Integer(KIND=sikind) :: r_hi, r_lo
+  Logical              :: yes
 !
      If ( Present ( Seed ) ) Then
         If ( .not. RNQ_Init ( RND, Seed ) ) Then
            Error Stop "RNQ: RNQ_Init failed"
         End If
+     End If
+!
+     If ( Present(debug) ) Then
+        yes = debug
+     Else
+        yes = .false.
      End If
 !
      If ( RND%Initialized ) Then
@@ -40,6 +61,7 @@ Contains
 !
 ! Combine into [0, 1) without rounding collisions
         res = Real ( r_hi, srkind ) * scale_hi + Real ( r_lo, srkind ) * scale_lo
+        If ( yes ) Write ( *, '(a,1pe46.36)' ) '36 digit random number used = ', res
 !
      Else
 !

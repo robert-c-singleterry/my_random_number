@@ -78,17 +78,19 @@ Module random_number_data_mod
        Integer(KIND=sikind)                       :: res
      End Function Xoshiro_Next
 !
-     Module Function RN ( RND, Seed ) Result ( res )
+     Module Function RN ( RND, Seed, debug ) Result ( res )
        Implicit None
        Class ( Random_Number_Data ),  Intent(inout) :: RND
        Integer(KIND=ikind), Optional, Intent(in)    :: Seed
+       Logical,             Optional, Intent(in)    :: debug
        Real(KIND=rkind)                             :: res
      End Function RN
 !
-     Module Function RNQ ( RND, Seed ) Result ( res )
+     Module Function RNQ ( RND, Seed, debug ) Result ( res )
        Implicit None
        Class ( Random_Number_Data ),   Intent(inout) :: RND
        Integer(KIND=sikind), Optional, Intent(in)    :: Seed
+       Logical,              Optional, Intent(in)    :: debug
        Real(KIND=srkind)                             :: res
      End Function RNQ
 !

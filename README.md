@@ -8,16 +8,14 @@ Objects created:
 - Random_Number_Data
 
 Public Functions:
-- RN  ()
+- RN  ( seed=, debug= )
+   * seed   - ikind,Optional: the seed value to restart the psuedo-random number generator
+   * debug  - logical,optional: a flag to write the random number created to the screen
    * Result - rkind: a psuedo-random number (checks for initialization)
-- RNQ ()
+- RNQ ( seed=, debug= )
+   * seed   - sikind,Optional: the seed value to restart the psuedo-random number generator
+   * debug  - logical,optional: a flag to write the random number created to the screen
    * Result - srkind: a psuedo-random number (checks for initialization)
-- RN  ( seed )
-   * seed   - ikind: a seed for the random number generator
-   * Result - rkind: a psuedo-random number but do not use
-- RNQ ( seed )
-   * seed   - sikind: a seed for the random number generator
-   * Result - srkind: a psuedo-random number but do not use
 - get_RN_Init ()
    * Result - log: the value of the random number initialization flag
 
