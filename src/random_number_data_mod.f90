@@ -33,11 +33,36 @@ Module random_number_data_mod
 !
 !====================================================================================================
 !
+  Integer(KIND=sikind), Parameter :: Seed1 = int ( z'9E3779B97F4A7C15', sikind )
+  Integer(KIND=sikind), Parameter :: Seed2 = int ( z'BF58476D1CE4E5B9', sikind )
+  Integer(KIND=sikind), Parameter :: Seed3 = int ( z'94D049BB133111EB', sikind )
+!
+  Integer(KIND=sikind), Parameter :: S1    = int ( z'123456789ABCDEF0', sikind )
+  Integer(KIND=sikind), Parameter :: S2    = int ( z'0FEDCBA987654321', sikind )
+  Integer(KIND=sikind), Parameter :: S3    = int ( z'1122334455667788', sikind )
+  Integer(KIND=sikind), Parameter :: S4    = int ( z'8877665544332211', sikind )
+!
+! Scale factors: 2^(-53) and 2^(-113)
+  Real(KIND=srkind),    Parameter :: scale_hi = 2.0_srkind ** ( -53)
+  Real(KIND=srkind),    Parameter :: scale_lo = 2.0_srkind ** (-113)
+!
+!====================================================================================================
+!
   Type Xoshiro256ss_Data
      Integer(KIND=sikind), Dimension(4) :: s
+     Logical                            :: First = .true.
   Contains
      Procedure, Public :: Xoshiro_Next
   End Type Xoshiro256ss_Data
+  Interface
+!
+     Module Impure Elemental Function Xoshiro_Next ( this ) Result ( res )
+       Implicit None
+       Class ( Xoshiro256ss_Data ), Intent(inout) :: this
+       Integer(KIND=sikind)                       :: res
+     End Function Xoshiro_Next
+!
+  End Interface
 !
 !====================================================================================================
 !
@@ -60,23 +85,7 @@ Module random_number_data_mod
 !
 !====================================================================================================
 !
-  Integer(KIND=sikind), Parameter :: Seed1 = int(z'9E3779B97F4A7C15', sikind)
-  Integer(KIND=sikind), Parameter :: Seed2 = int(z'BF58476D1CE4E5B9', sikind)
-  Integer(KIND=sikind), Parameter :: Seed3 = int(z'94D049BB133111EB', sikind)
-!
-! Scale factors: 2^(-53) and 2^(-113)
-  Real(KIND=srkind),    Parameter :: scale_hi = 2.0_srkind ** ( -53)
-  Real(KIND=srkind),    Parameter :: scale_lo = 2.0_srkind ** (-113)
-!
-!====================================================================================================
-!
   Interface
-!
-     Module Impure Elemental Function Xoshiro_Next ( this ) Result ( res )
-       Implicit None
-       Class ( Xoshiro256ss_Data ), Intent(inout) :: this
-       Integer(KIND=sikind)                       :: res
-     End Function Xoshiro_Next
 !
      Module Function RN ( RND, Seed, debug ) Result ( res )
        Implicit None

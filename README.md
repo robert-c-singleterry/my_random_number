@@ -1,6 +1,6 @@
 # Description
 
-A psuedo-random number generator in (0,1] for rkind (Real64) and srkind (Real128).  This uses a 128-bit SplitMix seeder with a Xoshiro256** engine found with Google AI and modified to fit the project.  The rkind generator uses the same algorithm as the srkind generator but then casts the srkind value to rkind.
+A psuedo-random number generator in (0,1] for rkind (Real64) and srkind (Real128).  This uses a 128-bit SplitMix seeder with a Xoshiro256** engine found with Google AI and modified to fit the project.  The rkind generator uses the same algorithm as the srkind generator but then casts the srkind value to rkind. The `seed` use of the random number generator should not be used.
 
 # Objects Created
 
@@ -52,10 +52,11 @@ End If
 
 # Testing
 
-Tested for up to 10 million random numbers, that the slope and y-intercept are 0.0 and 0.5 to a small tolerance.
+Tested for up to 100 million random numbers, that the slope and y-intercept are 0.0 and 0.5 to a small tolerance (10^(-11)).
 
 # Left to do
 
 1. make work with AVX
 2. make work with gfortran coarrays (OpenMP - shared memory)
 3. make work with ofx coarrays (OpenMPI - shared nodes on a network)
+4. For OpenMP and OpenMPI, block or restart the generator for each thread/image

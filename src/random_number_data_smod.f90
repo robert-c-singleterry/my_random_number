@@ -38,9 +38,11 @@ Contains
   Integer(KIND=sikind) :: r_hi, r_lo
   Logical              :: yes
 !
-     If ( Present ( Seed ) ) Then
-        If ( .not. RNQ_Init ( RND, Seed ) ) Then
-           Error Stop "RNQ: RNQ_Init failed"
+     If ( RND%Initialized ) Then
+        If ( Present ( Seed ) ) Then
+           If ( .not. RNQ_Init ( RND, Seed ) ) Then
+              Error Stop "RNQ: RNQ_Init failed"
+           End If
         End If
      End If
 !
@@ -75,19 +77,25 @@ Contains
 !
    Module Procedure Xoshiro_Next
 !
-     Integer(KIND=sikind) ::  t
+      Integer(KIND=sikind) :: t
 !
-     res       = ishftc ( this%s(2) * 5,        7 ) * 9_sikind
+      If ( this%First ) Then
+         this%s = [ S1, S2, S3, S4 ]
+         this%First = .false.
+      End If
 !
-     t         = ishft  ( this%s(2), 17           )
 !
-     this%s(3) = ieor   ( this%s(3), this%s(1)    )
-     this%s(4) = ieor   ( this%s(4), this%s(2)    )
-     this%s(2) = ieor   ( this%s(2), this%s(3)    )
-     this%s(1) = ieor   ( this%s(1), this%s(4)    )
+      res       = ishftc ( this%s(2) * 5,        7 ) * 9_sikind
 !
-     this%s(3) = ieor   ( this%s(3), t            )
-     this%s(4) = ishftc ( this%s(4), 45           )
+      t         = ishft  ( this%s(2), 17           )
+!
+      this%s(3) = ieor   ( this%s(3), this%s(1)    )
+      this%s(4) = ieor   ( this%s(4), this%s(2)    )
+      this%s(2) = ieor   ( this%s(2), this%s(3)    )
+      this%s(1) = ieor   ( this%s(1), this%s(4)    )
+!
+      this%s(3) = ieor   ( this%s(3), t            )
+      this%s(4) = ishftc ( this%s(4), 45           )
 !
    End Procedure Xoshiro_Next
 !
@@ -101,17 +109,15 @@ Contains
     Integer(KIND=sikind),        Intent(in)    :: Seed
     Logical                                    :: Success
 !
-    Integer(KIND=sikind)                       :: sm_state
     Integer(KIND=ikind)                        :: i
 !
     Success = .false.
 !
-    sm_state = Seed
     Do i = 1, 4
-       this%gen_hi%s(i) = splitmix64(sm_state)
+       this%gen_hi%s(i) = splitmix64(Seed)
     End Do
     Do i = 1, 4
-       this%gen_lo%s(i) = splitmix64(sm_state)
+       this%gen_lo%s(i) = splitmix64(Seed)
     End Do
 !
     this%Initialized = .true.

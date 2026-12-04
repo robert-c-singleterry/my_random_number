@@ -6,38 +6,40 @@ Program test
   Implicit None
 !
   Integer(KIND=ikind)             :: i, N, cnt, cnt_max = 100000000
-  Integer(KIND=ikind)             :: seed_ikind  = 1234567890_ikind
-  Integer(KIND=sikind)            :: SN, seed_sikind = 12345678901234_sikind
+  Integer(KIND=ikind)             :: seed_ikind      = 1234567890_ikind
+  Integer(KIND=sikind)            :: SN, seed_sikind = 1234567890_sikind
 !
-  Type ( Random_Number_Data )     :: RND
-!
-  Real(KIND=rkind)                :: X, Y, X2, XY, M, B, R, tol=1.0e-10_rkind
-  Real(KIND=srkind)               :: SX, SY, SX2, SXY, SM, SB, SR, stol=1.0e-10_rkind
+  Real(KIND=rkind)                ::  X,  Y,  X2,  XY,  M,  B,  R,  tol=1.0e-11_rkind
+  Real(KIND=srkind)               :: SX, SY, SX2, SXY, SM, SB, SR, stol=1.0e-11_srkind
   Real(KIND=rkind),  Dimension(5) :: data_rkind,  answer_rkind 
   Real(KIND=srkind), Dimension(5) :: data_srkind, answer_srkind
 !
+  Logical                         :: debug = .false.
+!
+  Type ( Random_Number_Data )     :: RND
+!
 ! Set the rkind answers
-!                   1 23456789012345
-  answer_rkind(1) = 7.53481707476749E-01_rkind
-  answer_rkind(2) = 3.54362392393341E-01_rkind
-  answer_rkind(3) = 2.26900195526650E-01_rkind
-  answer_rkind(4) = 5.82018024409690E-01_rkind
-  answer_rkind(5) = 2.29911496965417E-01_rkind
+!                   1 234567890123456
+  answer_rkind(1) = 1.204852398642260E-01_rkind
+  answer_rkind(2) = 9.278462711033405E-01_rkind
+  answer_rkind(3) = 2.801784910998196E-01_rkind
+  answer_rkind(4) = 1.087435458423524E-01_rkind
+  answer_rkind(5) = 8.863122999844418E-01_rkind
 !
 ! Set the srkind answers
-!                    1 234567890123456789012345678901234567890123
-  answer_srkind(1) = 5.8170460022145882091944016039728553068700E-02_srkind
-  answer_srkind(2) = 5.1853602270421112125209613987875857970900E-01_srkind
-  answer_srkind(3) = 1.7329284643658717494006343124848333603700E-01_srkind
-  answer_srkind(4) = 1.5865436879081708617160382144478490874100E-02_srkind
-  answer_srkind(5) = 4.8761918071823179139592027356096173176600E-01_srkind
+!                    1 234567890123456789012345678901234567
+  answer_srkind(1) = 7.534817074767486692589932269768649663E-01_srkind
+  answer_srkind(2) = 3.543623923933410362743670500119740312E-01_srkind
+  answer_srkind(3) = 2.269001955266501088126713277681861632E-01_srkind
+  answer_srkind(4) = 5.820180244096897028713871080285119410E-01_srkind
+  answer_srkind(5) = 2.299114969654168205605567726808945342E-01_srkind
 !
 ! Generate rkind pseudo-random numbers
 !
-  data_rkind(1) = RND%RN ( seed_ikind )
+  data_rkind(1) = RND%RN ( Seed=seed_ikind, debug=debug )
   If ( RND%get_RN_Init() ) Then
      Do i = 1, 5
-        data_rkind(i) = RND%RN()
+        data_rkind(i) = RND%RN ( debug=debug )
      End Do
   Else
      Error Stop "rkind Random number generator not initialized"
@@ -49,10 +51,10 @@ Program test
 !
 ! Generate srkind pseudo-random numbers
 !
-  data_srkind(1) = RND%RNQ ( seed_sikind )
+  data_srkind(1) = RND%RNQ ( Seed=seed_sikind, debug=debug )
   If ( RND%get_RN_Init() ) Then
      Do i = 1, 5
-        data_srkind(i) = RND%RNQ()
+        data_srkind(i) = RND%RNQ ( debug=debug )
      End Do
   Else
      Error Stop "srkind Random number generator not initialized"
@@ -60,12 +62,13 @@ Program test
 !
 ! Check the numbers
 !
-  If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-20_srkind ) ) Error Stop "RNQ() Test Failed."
+  If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-36_srkind ) ) Error Stop "RNQ() Test Failed."
 !
 ! Generate rkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
 !
   N = 1_ikind
-  R = RND%RN ( seed_ikind )
+  R = RND%RN ( Seed=seed_ikind, debug=debug )
+  R = RND%RN ( debug=debug )
   cnt = 1_ikind
   Do
      X  = X  + ( Real(N,rkind)                 )
@@ -74,12 +77,12 @@ Program test
      XY = XY + ( Real(N,rkind) *      R        )
      M  = ( Real(N,rkind)*XY - X*Y ) / ( Real(N,rkind)*X2 - X*X )
      B  = ( Y - M*X ) / Real(N,rkind)
-     If ( ( abs(M) .lt. tol )  .and.  ( abs(B-0.5_rkind) .lt. tol*1.0e5_rkind ) ) Then
-        Write ( *, '(2(a,1pe14.7),a,i10)' ) ' rkind random number correlation converged to ', tol, ' for m and converged to ', tol*1.0e5_rkind, ' for b at N = ', N
+     If ( ( abs(M) .lt. tol )  .and.  ( abs(B-0.5_rkind) .lt. tol ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) ' rkind random number correlation converged to ', tol, ' for m and converged to ', tol, ' for b at N = ', N
         Exit
      Else
         N = N + 1_ikind
-        R = RND%RN()
+        R = RND%RN ( debug=debug )
         cnt = cnt + 1_ikind
         If ( cnt .ge. cnt_max ) Then
            Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
@@ -91,8 +94,9 @@ Program test
 !
 ! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
 !
-  SN = 1_ikind
-  SR = RND%RNQ ( seed_sikind )
+  SN = 1_sikind
+  SR = RND%RNQ ( Seed=seed_sikind, debug=debug )
+  SR = RND%RNQ ( debug=debug )
   cnt = 1_ikind
   Do
      SX  = SX  + ( Real(SN,srkind)                   )
@@ -106,7 +110,7 @@ Program test
         Exit
      Else
         SN = SN + 1_sikind
-        SR = RND%RNQ()
+        SR = RND%RNQ ( debug=debug )
         cnt = cnt + 1_ikind
         If ( cnt .ge. cnt_max ) Then
            Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
