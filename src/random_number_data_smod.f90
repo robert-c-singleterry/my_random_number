@@ -38,7 +38,7 @@ Contains
   Integer(KIND=sikind) :: r_hi, r_lo
   Logical              :: yes
 !
-     If ( RND%Initialized ) Then
+     If ( .not. RND%Initialized ) Then
         If ( Present ( Seed ) ) Then
            If ( .not. RNQ_Init ( RND, Seed ) ) Then
               Error Stop "RNQ: RNQ_Init failed"
@@ -111,7 +111,8 @@ Contains
 !
     Integer(KIND=ikind)                        :: i
 !
-    Success = .false.
+    Success          = .false.
+    this%Initialized = .false.
 !
     Do i = 1, 4
        this%gen_hi%s(i) = splitmix64(Seed)
@@ -121,8 +122,7 @@ Contains
     End Do
 !
     this%Initialized = .true.
-!
-    Success = .true.
+    Success          = .true.
 !
   End Function RNQ_Init
 !
@@ -132,8 +132,8 @@ Contains
 !
      Implicit None
 !
-     integer(KIND=sikind), intent(in) :: state
-     integer(KIND=sikind)             :: r, z
+     Integer(KIND=sikind), intent(in) :: state
+     Integer(KIND=sikind)             :: r, z
 !
      z = state                        + Seed1
      z = ieor ( z, ishft ( z, -30 ) ) * Seed2

@@ -27,12 +27,12 @@ Program test
   answer_rkind(5) = 8.863122999844418E-01_rkind
 !
 ! Set the srkind answers
-!                    1 234567890123456789012345678901234567
-  answer_srkind(1) = 7.534817074767486692589932269768649663E-01_srkind
-  answer_srkind(2) = 3.543623923933410362743670500119740312E-01_srkind
-  answer_srkind(3) = 2.269001955266501088126713277681861632E-01_srkind
-  answer_srkind(4) = 5.820180244096897028713871080285119410E-01_srkind
-  answer_srkind(5) = 2.299114969654168205605567726808945342E-01_srkind
+!                    1 2345678901234567890123456789012345678
+  answer_srkind(1) = 1.0346803442784647846997385965367482051E-01_srkind
+  answer_srkind(2) = 8.9499350039561985592423414233251582998E-01_srkind
+  answer_srkind(3) = 7.2371180273479670793788129210496737168E-01_srkind
+  answer_srkind(4) = 7.9923023980002891866528000886270415793E-01_srkind
+  answer_srkind(5) = 6.8247573096893839688933735764679366325E-01_srkind
 !
 ! Generate rkind pseudo-random numbers
 !
@@ -40,6 +40,7 @@ Program test
   If ( RND%get_RN_Init() ) Then
      Do i = 1, 5
         data_rkind(i) = RND%RN ( debug=debug )
+!print '(a,i1,a,1pe22.16,a)', '  answer_rkind(',i,') = ',data_rkind(i),'_rkind'
      End Do
   Else
      Error Stop "rkind Random number generator not initialized"
@@ -55,6 +56,7 @@ Program test
   If ( RND%get_RN_Init() ) Then
      Do i = 1, 5
         data_srkind(i) = RND%RNQ ( debug=debug )
+!print '(a,i1,a,1pe43.37,a)', '  answer_srkind(',i,') = ',data_srkind(i),'_srkind'
      End Do
   Else
      Error Stop "srkind Random number generator not initialized"
@@ -70,6 +72,10 @@ Program test
   R = RND%RN ( Seed=seed_ikind, debug=debug )
   R = RND%RN ( debug=debug )
   cnt = 1_ikind
+  X  = 0.0_rkind
+  Y  = 0.0_rkind
+  X2 = 0.0_rkind
+  XY = 0.0_rkind
   Do
      X  = X  + ( Real(N,rkind)                 )
      Y  = Y  + (      R                        )
@@ -98,6 +104,10 @@ Program test
   SR = RND%RNQ ( Seed=seed_sikind, debug=debug )
   SR = RND%RNQ ( debug=debug )
   cnt = 1_ikind
+  SX  = 0.0_rkind
+  SY  = 0.0_rkind
+  SX2 = 0.0_rkind
+  SXY = 0.0_rkind
   Do
      SX  = SX  + ( Real(SN,srkind)                   )
      SY  = SY  + (      SR                           )
