@@ -18,27 +18,38 @@ Program test
 !
   Type ( Random_Number_Data )     :: RND
 !
+!****************************************************************************************************
 ! Set the rkind answers
+!****************************************************************************************************
 !                   1 234567890123456
-  answer_rkind(1) = 1.204852398642260E-01_rkind
-  answer_rkind(2) = 9.278462711033405E-01_rkind
-  answer_rkind(3) = 2.801784910998196E-01_rkind
-  answer_rkind(4) = 1.087435458423524E-01_rkind
-  answer_rkind(5) = 8.863122999844418E-01_rkind
+  answer_rkind(1) = 3.9999999999999997E-01_rkind
+  answer_rkind(2) = 1.2048523986422600E-01_rkind
+  answer_rkind(3) = 9.2784627110334050E-01_rkind
+  answer_rkind(4) = 2.8017849109981957E-01_rkind
+  answer_rkind(5) = 1.0874354584235237E-01_rkind
 !
+!****************************************************************************************************
 ! Set the srkind answers
+!****************************************************************************************************
 !                    1 2345678901234567890123456789012345678
-  answer_srkind(1) = 1.0346803442784647846997385965367482051E-01_srkind
-  answer_srkind(2) = 8.9499350039561985592423414233251582998E-01_srkind
-  answer_srkind(3) = 7.2371180273479670793788129210496737168E-01_srkind
-  answer_srkind(4) = 7.9923023980002891866528000886270415793E-01_srkind
-  answer_srkind(5) = 6.8247573096893839688933735764679366325E-01_srkind
+  answer_srkind(1) = 3.9999999999999995559107901499374055936E-01_srkind
+  answer_srkind(2) = 1.2048523986422600367931943934630030332E-01_srkind
+  answer_srkind(3) = 9.2784627110334049502851873107328571189E-01_srkind
+  answer_srkind(4) = 2.8017849109981954660347670536197190787E-01_srkind
+  answer_srkind(5) = 1.0874354584235236362216812570662926685E-01_srkind
 !
+!****************************************************************************************************
 ! Generate rkind pseudo-random numbers
+!****************************************************************************************************
+!
+  Write ( *, '(a)' ) 'Performing  rkind 5 random numbers'
+!
+! Generate random numbers
 !
   data_rkind(1) = RND%RN ( Seed=seed_ikind, debug=debug )
+!print '(a,i1,a,1pe22.16,a)', '  answer_rkind(',1,') = ',data_rkind(1),'_rkind'
   If ( RND%get_RN_Init() ) Then
-     Do i = 1, 5
+     Do i = 2, 5
         data_rkind(i) = RND%RN ( debug=debug )
 !print '(a,i1,a,1pe22.16,a)', '  answer_rkind(',i,') = ',data_rkind(i),'_rkind'
      End Do
@@ -50,11 +61,24 @@ Program test
 !
   If ( Any ( absolute_rkind ( data_rkind, answer_rkind ) .gt. 1.0e-15_rkind ) ) Error Stop "RN() Test Failed."
 !
+! Reset the random number generator
+!
+  If ( .not. RND%RN_Reset() ) Then
+     Error Stop "RN_Reset failed for RN"
+  End If
+!
+!****************************************************************************************************
 ! Generate srkind pseudo-random numbers
+!****************************************************************************************************
+!
+  Write ( *, '(a)' ) 'Performing srkind 5 random numbers'
+!
+! Generate random numbers
 !
   data_srkind(1) = RND%RNQ ( Seed=seed_sikind, debug=debug )
+!print '(a,i1,a,1pe43.37,a)', '  answer_srkind(',1,') = ',data_srkind(1),'_srkind'
   If ( RND%get_RN_Init() ) Then
-     Do i = 1, 5
+     Do i = 2, 5
         data_srkind(i) = RND%RNQ ( debug=debug )
 !print '(a,i1,a,1pe43.37,a)', '  answer_srkind(',i,') = ',data_srkind(i),'_srkind'
      End Do
@@ -66,11 +90,18 @@ Program test
 !
   If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-36_srkind ) ) Error Stop "RNQ() Test Failed."
 !
+! Reset the randon number generator
+!
+  If ( .not. RND%RN_Reset() ) Then
+     Error Stop "RN_Reset failed for RNQ"
+  End If
+!
+!****************************************************************************************************
 ! Generate rkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!****************************************************************************************************
 !
   N = 1_ikind
   R = RND%RN ( Seed=seed_ikind, debug=debug )
-  R = RND%RN ( debug=debug )
   cnt = 1_ikind
   X  = 0.0_rkind
   Y  = 0.0_rkind
@@ -98,11 +129,16 @@ Program test
      End If
   End Do
 !
+  If ( .not. RND%RN_Reset() ) Then
+     Error Stop "RN_Reset failed for srkind M and B"
+  End If
+!
+!****************************************************************************************************
 ! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!****************************************************************************************************
 !
   SN = 1_sikind
   SR = RND%RNQ ( Seed=seed_sikind, debug=debug )
-  SR = RND%RNQ ( debug=debug )
   cnt = 1_ikind
   SX  = 0.0_rkind
   SY  = 0.0_rkind
@@ -130,7 +166,9 @@ Program test
      End If
   End Do
 !
+!****************************************************************************************************
 ! Test passed
+!****************************************************************************************************
 !
   Print *, 'Test passed.'
 !

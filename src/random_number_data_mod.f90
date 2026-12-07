@@ -52,7 +52,8 @@ Module random_number_data_mod
      Integer(KIND=sikind), Dimension(4) :: s
      Logical                            :: First = .true.
   Contains
-     Procedure, Public :: Xoshiro_Next
+     Procedure, Public  :: Xoshiro_Next
+     Procedure, Public  :: Reset
   End Type Xoshiro256ss_Data
   Interface
 !
@@ -61,6 +62,12 @@ Module random_number_data_mod
        Class ( Xoshiro256ss_Data ), Intent(inout) :: this
        Integer(KIND=sikind)                       :: res
      End Function Xoshiro_Next
+!
+     Module Function Reset ( this ) Result ( Success )
+       Implicit None
+       Class ( Xoshiro256ss_Data ), Intent(inout) :: this
+       Logical                                    :: Success
+     End Function Reset
 !
   End Interface
 !
@@ -80,6 +87,7 @@ Module random_number_data_mod
      Procedure, Public  :: RN
      Procedure, Public  :: RNQ
      Procedure, Public  :: get_RN_Init
+     Procedure, Public  :: RN_Reset
 !
   End Type Random_Number_Data
 !
@@ -108,6 +116,12 @@ Module random_number_data_mod
        Class ( Random_Number_Data ), Intent(in) :: RND
        Logical                                  :: ans
      End Function get_RN_Init
+!
+     Module Function RN_Reset ( RND ) Result ( Success )
+       Implicit None
+       Class ( Random_Number_Data ), Intent(inout) :: RND
+       Logical                                     :: Success
+     End Function RN_Reset
 !
   End Interface
 !

@@ -6,20 +6,57 @@ Contains
 !
 !****************************************************************************************************
 !
+   Module Procedure Xoshiro_Next
+!
+      Integer(KIND=sikind) :: t
+!
+      If ( this%First ) Then
+         this%s = [ S1, S2, S3, S4 ]
+         this%First = .false.
+      End If
+!
+!
+      res       = ishftc ( this%s(2) * 5,        7 ) * 9_sikind
+!
+      t         = ishft  ( this%s(2), 17           )
+!
+      this%s(3) = ieor   ( this%s(3), this%s(1)    )
+      this%s(4) = ieor   ( this%s(4), this%s(2)    )
+      this%s(2) = ieor   ( this%s(2), this%s(3)    )
+      this%s(1) = ieor   ( this%s(1), this%s(4)    )
+!
+      this%s(3) = ieor   ( this%s(3), t            )
+      this%s(4) = ishftc ( this%s(4), 45           )
+!
+   End Procedure Xoshiro_Next
+!
+!****************************************************************************************************
+!
+   Module Procedure Reset
+      Success = .false.
+      this%First = .true.
+      this%s = [ S1, S2, S3, S4 ]
+      Success = .true.
+   End Procedure Reset
+!
+!****************************************************************************************************
+!
   Module Procedure RN
 !
      Logical :: yes
-!
-     If ( Present(Seed) ) Then
-        If ( .not. RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
-           Error Stop "RN: RNQ_Init failed"
-        End If
-     End If
 !
      If ( Present(debug) ) Then
         yes = debug
      Else
         yes = .false.
+     End If
+!
+     If ( Present(Seed) ) Then
+        If ( .not. RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
+           Error Stop "RN: RNQ_Init failed"
+        Else
+           If ( yes ) Write ( *, '(a,i20)' ) 'RN: RNQ_Init with seed = ', Seed
+        End If
      End If
 !
      If ( RND%Initialized ) Then
@@ -35,21 +72,23 @@ Contains
 !
   Module Procedure RNQ
 !
-  Integer(KIND=sikind) :: r_hi, r_lo
-  Logical              :: yes
-!
-     If ( .not. RND%Initialized ) Then
-        If ( Present ( Seed ) ) Then
-           If ( .not. RNQ_Init ( RND, Seed ) ) Then
-              Error Stop "RNQ: RNQ_Init failed"
-           End If
-        End If
-     End If
+     Integer(KIND=sikind) :: r_hi, r_lo
+     Logical              :: yes
 !
      If ( Present(debug) ) Then
         yes = debug
      Else
         yes = .false.
+     End If
+!
+     If ( .not. RND%Initialized ) Then
+        If ( Present ( Seed ) ) Then
+           If ( .not. RNQ_Init ( RND, Seed ) ) Then
+              Error Stop "RNQ: RNQ_Init failed"
+           Else
+              If ( yes ) Write ( *, '(a,i20)' ) 'RN: RNQ_Init with seed = ', Seed
+           End If
+        End If
      End If
 !
      If ( RND%Initialized ) Then
@@ -75,29 +114,25 @@ Contains
 !
 !****************************************************************************************************
 !
-   Module Procedure Xoshiro_Next
+   Module Procedure get_RN_Init
+      ans = RND%Initialized
+   End Procedure get_RN_Init
 !
-      Integer(KIND=sikind) :: t
+!****************************************************************************************************
 !
-      If ( this%First ) Then
-         this%s = [ S1, S2, S3, S4 ]
-         this%First = .false.
+   Module Procedure RN_Reset
+      Success = .false.
+      If ( .not. RND%gen_hi%Reset() ) Then
+         Write ( *, '(a)' ) 'gen_hi%Reset failed'
+         Return
       End If
-!
-!
-      res       = ishftc ( this%s(2) * 5,        7 ) * 9_sikind
-!
-      t         = ishft  ( this%s(2), 17           )
-!
-      this%s(3) = ieor   ( this%s(3), this%s(1)    )
-      this%s(4) = ieor   ( this%s(4), this%s(2)    )
-      this%s(2) = ieor   ( this%s(2), this%s(3)    )
-      this%s(1) = ieor   ( this%s(1), this%s(4)    )
-!
-      this%s(3) = ieor   ( this%s(3), t            )
-      this%s(4) = ishftc ( this%s(4), 45           )
-!
-   End Procedure Xoshiro_Next
+      If ( .not. RND%gen_lo%Reset() ) Then
+         Write ( *, '(a)' ) 'gen_lo%Reset failed'
+         Return
+      End If
+      RND%Initialized = .false.
+      Success = .true.
+   End Procedure RN_Reset
 !
 !****************************************************************************************************
 !
@@ -141,12 +176,6 @@ Contains
      r = ieor ( z, ishft ( z, -31 ) )
 !
    End Function SplitMix64
-!
-!****************************************************************************************************
-!
-   Module Procedure get_RN_Init
-      ans = RND%Initialized
-   End Procedure get_RN_Init
 !
 !****************************************************************************************************
 !

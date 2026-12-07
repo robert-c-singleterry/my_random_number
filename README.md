@@ -1,6 +1,6 @@
 # Description
 
-A psuedo-random number generator in (0,1] for rkind (Real64) and srkind (Real128).  This uses a 128-bit SplitMix seeder with a Xoshiro256** engine found with Google AI and modified to fit the project.  The rkind generator uses the same algorithm as the srkind generator but then casts the srkind value to rkind. The `seed` use of the random number generator should not be used.
+A psuedo-random number generator in (0,1] for rkind (Real64) and srkind (Real128).  This uses a 128-bit SplitMix64 seeder with a Xoshiro256** engine found with Google AI and modified to fit the project.  The rkind generator uses the same algorithm as the srkind generator but then casts the srkind value to rkind.
 
 # Objects Created
 
@@ -18,6 +18,8 @@ Public Functions:
    * Result - srkind: a psuedo-random number (checks for initialization)
 - get_RN_Init ()
    * Result - log: the value of the random number initialization flag
+- RM_Reset ()
+   * Result - log: .true. if successful and .false. if not
 
 Public subroutines:
 - none
@@ -44,6 +46,8 @@ If ( RND%get_RN_Init () ) Then
    data_rkind  = RND%RN ()
    data_srkind = RND%RNQ()
 End If
+!
+If ( .not. RND%RN_Reset() ) Error Stop "RN_Reset failed"
 ```
 
 # Called Objects
