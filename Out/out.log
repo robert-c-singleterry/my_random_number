@@ -1,5 +1,5 @@
 Performing  rkind 5 random numbers
 Performing srkind 5 random numbers
- rkind random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75208576
-srkind random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75208576
+ rkind random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
+srkind random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
  Test passed.

@@ -10,11 +10,11 @@ Objects created:
 Public Functions:
 - RN  ( seed=, debug= )
    * seed   - ikind,Optional: the seed value to restart the psuedo-random number generator
-   * debug  - logical,optional: a flag to write the random number created to the screen
+   * debug  - logical,Optional: a flag to write the random number created to the screen
    * Result - rkind: a psuedo-random number (checks for initialization)
 - RNQ ( seed=, debug= )
    * seed   - sikind,Optional: the seed value to restart the psuedo-random number generator
-   * debug  - logical,optional: a flag to write the random number created to the screen
+   * debug  - logical,Optional: a flag to write the random number created to the screen
    * Result - srkind: a psuedo-random number (checks for initialization)
 - get_RN_Init ()
    * Result - log: the value of the random number initialization flag
@@ -33,19 +33,24 @@ Public data:
 Use kind_parameters_mod
 Use random_number_data_mod
 !
-Integer(KIND=ikind)         :: seed_ikind  = 1234567890_ikind
-Integer(KIND=sikind)        :: seed_sikind = 123456789012_sikind
-Real(KIND=rkind)            :: data_rkind
-Real(KIND=srkind)           :: data_srkind
-Type ( Random_Number_Data ) :: RND
+Integer(KIND=ikind)                          :: seed_ikind  = 1234567890_ikind
+Integer(KIND=sikind)                         :: seed_sikind = 123456789012_sikind
+Real(KIND=rkind),  Allocatable, Dimension(:) :: data_rkind
+Real(KIND=srkind), Allocatable, Dimension(:) :: data_srkind
+Type ( Random_Number_Data )                  :: RND
 !
-data_rkind  = RND%RN ( seed_ikind  )
-data_srkind = RND%RNQ( seed_sikind )
+Allocate ( data_rkind (10) )
+Allocate ( data_srkind(10) )
 !
-If ( RND%get_RN_Init () ) Then
-   data_rkind  = RND%RN ()
-   data_srkind = RND%RNQ()
-End If
+Do i = 1, 10
+   If ( RND%get_RN_Init () ) Then
+      data_rkind (i) = RND%RN ()
+      data_srkind(i) = RND%RNQ()
+   Else
+      data_rkind (i) = RND%RN ( seed=seed_ikind  )
+      data_srkind(i) = RND%RNQ( seed=seed_sikind )
+   End If
+End Do
 !
 If ( .not. RND%RN_Reset() ) Error Stop "RN_Reset failed"
 ```

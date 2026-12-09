@@ -52,10 +52,10 @@ Contains
      End If
 !
      If ( Present(Seed) ) Then
-        If ( .not. RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
-           Error Stop "RN: RNQ_Init failed"
-        Else
+        If ( RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
            If ( yes ) Write ( *, '(a,i20)' ) 'RN: RNQ_Init with seed = ', Seed
+        Else
+           Error Stop "RN: RNQ_Init failed"
         End If
      End If
 !
@@ -81,13 +81,11 @@ Contains
         yes = .false.
      End If
 !
-     If ( .not. RND%Initialized ) Then
-        If ( Present ( Seed ) ) Then
-           If ( .not. RNQ_Init ( RND, Seed ) ) Then
-              Error Stop "RNQ: RNQ_Init failed"
-           Else
-              If ( yes ) Write ( *, '(a,i20)' ) 'RN: RNQ_Init with seed = ', Seed
-           End If
+     If ( Present ( Seed ) ) Then
+        If ( RNQ_Init ( RND, Seed ) ) Then
+           If ( yes ) Write ( *, '(a,i20)' ) 'RN: RNQ_Init with seed = ', Seed
+        Else
+           Error Stop "RNQ: RNQ_Init failed"
         End If
      End If
 !
