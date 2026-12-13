@@ -12,6 +12,8 @@ Module random_number_data_mod
 ! Usage:
 ! rkind : number = RND%RN ()
 ! srkind: number = RND%RNQ()
+! rkind : number = RND%PRN ()
+! srkind: number = RND%PRNQ()
 !
 ! The 64-bit (rkind) version calculates the 128-bit (srkind) version and truncates it to rkind.
 !    NOTE: the kinds are not checked, so it is assumed that
@@ -20,7 +22,8 @@ Module random_number_data_mod
 !        ikind = Int32
 !       srkind = Int64
 !
-! These need to be checked and the kind passed so that I can have just 1 statement.
+! RN/RNQ are impure.
+! PRN/PRNQ are pure.
 !
 !====================================================================================================
 !
@@ -36,6 +39,9 @@ Module random_number_data_mod
   Integer(KIND=sikind), Parameter :: Seed1 = int ( z'9E3779B97F4A7C15', sikind )
   Integer(KIND=sikind), Parameter :: Seed2 = int ( z'BF58476D1CE4E5B9', sikind )
   Integer(KIND=sikind), Parameter :: Seed3 = int ( z'94D049BB133111EB', sikind )
+  Integer(KIND=sikind), Parameter :: Seed4 = int ( z'D1B54A32D192ED03', sikind )
+!
+  Integer(KIND=sikind), Parameter :: Scale = int ( z'20000000000000',   sikind )
 !
   Integer(KIND=sikind), Parameter :: S1    = int ( z'123456789ABCDEF0', sikind )
   Integer(KIND=sikind), Parameter :: S2    = int ( z'0FEDCBA987654321', sikind )
@@ -45,6 +51,10 @@ Module random_number_data_mod
 ! Scale factors: 2^(-53) and 2^(-113)
   Real(KIND=srkind),    Parameter :: scale_hi = 2.0_srkind ** ( -53)
   Real(KIND=srkind),    Parameter :: scale_lo = 2.0_srkind ** (-113)
+!
+! Scale factors: 2^(56) and 2^(113)
+  Real(KIND=srkind),    Parameter :: Pscale_hi = 2.0_srkind ** ( 56)
+  Real(KIND=srkind),    Parameter :: Pscale_lo = 1.0_rkind / ( 2.0_srkind ** (113) )
 !
 !====================================================================================================
 !
@@ -84,8 +94,8 @@ Module random_number_data_mod
 !
   Contains
 !
-     Procedure, Public  :: RN
-     Procedure, Public  :: RNQ
+     Procedure, Public  :: RN,  PRN
+     Procedure, Public  :: RNQ, PRNQ
      Procedure, Public  :: get_RN_Init
      Procedure, Public  :: RN_Reset
 !
@@ -110,6 +120,20 @@ Module random_number_data_mod
        Logical,              Optional, Intent(in)    :: debug
        Real(KIND=srkind)                             :: res
      End Function RNQ
+!
+     Module Pure Function PRN ( RND, Seed, index ) Result ( res )
+       Implicit None
+       Class ( Random_Number_Data ),  Intent(in) :: RND
+       Integer(KIND=ikind),           Intent(in) :: Seed, index
+       Real(KIND=rkind)                          :: res
+     End Function PRN
+!
+     Module Pure Function PRNQ ( RND, Seed, index ) Result ( res )
+       Implicit None
+       Class ( Random_Number_Data ), Intent(in) :: RND
+       Integer(KIND=sikind),         Intent(in) :: Seed, index
+       Real(KIND=srkind)                        :: res
+     End Function PRNQ
 !
      Module Pure Function get_RN_Init ( RND ) Result ( ans )
        Implicit None

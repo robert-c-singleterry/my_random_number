@@ -112,6 +112,33 @@ Contains
 !
 !****************************************************************************************************
 !
+  Module Procedure PRN
+!
+     res = Real ( RND%PRNQ ( seed, index ), rkind )
+!
+  End Procedure PRN
+!
+!****************************************************************************************************
+!
+  Module Procedure PRNQ
+!
+     Integer(KIND=sikind) :: local_state, h1, h2
+     Real(KIND=srkind)    :: hi, lo
+!
+     local_state = seed + index * Seed1
+!
+     h1 = PSplitMix64 ( local_state )
+     h2 = PSplitMix64 ( h1 + Seed4  )
+!
+     hi = Real ( shiftr ( h1, 7 ), srkind ) * Pscale_hi
+     lo = Real ( shiftr ( h2, 8 ), srkind )
+!
+     res = ( hi + lo ) * Pscale_lo
+!
+   End Procedure PRNQ
+!
+!****************************************************************************************************
+!
    Module Procedure get_RN_Init
       ans = RND%Initialized
    End Procedure get_RN_Init
@@ -174,6 +201,22 @@ Contains
      r = ieor ( z, ishft ( z, -31 ) )
 !
    End Function SplitMix64
+!
+!****************************************************************************************************
+!
+   Pure Function PSplitMix64 ( state ) Result ( r )
+!
+     Implicit None
+!
+     Integer(KIND=sikind), intent(in) :: state
+     Integer(KIND=sikind)             :: r, z
+!
+     z = state                        + Seed1
+     z = ieor ( z, shiftr ( z, 30 ) ) * Seed2
+     z = ieor ( z, shiftr ( z, 27 ) ) * Seed3
+     r = ieor ( z, shiftr ( z, 31 ) )
+!
+   End Function PSplitMix64
 !
 !****************************************************************************************************
 !
