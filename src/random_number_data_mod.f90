@@ -9,11 +9,11 @@ Module random_number_data_mod
 !
 ! Modified by Robert Singleterry, 2026-Nov-19 for Fortran 2023 and OOP
 !
-! Usage:
-! rkind : number = RND%RN ()
-! srkind: number = RND%RNQ()
-! rkind : number = RND%PRN ()
-! srkind: number = RND%PRNQ()
+! Usage (absolute arguments, not optional):
+! rkind : number = RND%RN  ()
+! srkind: number = RND%RNQ ()
+! rkind : number = RND%PRN ( seed, iteration )
+! srkind: number = RND%PRNQ( seed, iteration )
 !
 ! The 64-bit (rkind) version calculates the 128-bit (srkind) version and truncates it to rkind.
 !    NOTE: the kinds are not checked, so it is assumed that
@@ -21,9 +21,10 @@ Module random_number_data_mod
 !       srkind = Real128
 !        ikind = Int32
 !       srkind = Int64
+! This needs to be checked upon usage
 !
-! RN/RNQ are impure.
-! PRN/PRNQ are pure.
+! RN /RNQ  are impure
+! PRN/PRNQ are   pure
 !
 !====================================================================================================
 !

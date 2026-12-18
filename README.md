@@ -41,14 +41,19 @@ Public data:
 Use kind_parameters_mod
 Use random_number_data_mod
 !
-Integer(KIND=ikind)                          :: seed_ikind  = 1234567890_ikind
-Integer(KIND=sikind)                         :: seed_sikind = 123456789012_sikind
+Integer(KIND=ikind)                          :: i, seed_ikind  = 1234567890_ikind
+Integer(KIND=sikind)                         ::    seed_sikind = 123456789012_sikind
 Real(KIND=rkind),  Allocatable, Dimension(:) :: data_rkind,  pdata_rkind
 Real(KIND=srkind), Allocatable, Dimension(:) :: data_srkind, pdata_srkind
 Type ( Random_Number_Data )                  :: RND
 !
 Allocate ( data_rkind (10) )
 Allocate ( data_srkind(10) )
+!
+Do i = 1, 10
+   pdata_rkind (i) = RND%PRN  ( seed_ikind,      i         )
+   pdata_srkind(i) = RND%PRNQ ( seed_sikind, Int(i,sikind) )
+End Do
 !
 Do i = 1, 10
    If ( RND%get_RN_Init () ) Then
@@ -58,10 +63,7 @@ Do i = 1, 10
       data_rkind (i) = RND%RN ( seed=seed_ikind  )
       data_srkind(i) = RND%RNQ( seed=seed_sikind )
    End If
-   pdata_rkind (i) = RND%PRN  ( seed_ikind,      i         )
-   pdata_srkind(i) = RND%PRNQ ( seed_sikind, Int(i,sikind) )
 End Do
-!
 If ( .not. RND%RN_Reset() ) Error Stop "RN_Reset failed"
 ```
 
@@ -71,11 +73,11 @@ If ( .not. RND%RN_Reset() ) Error Stop "RN_Reset failed"
 
 # Testing
 
-Tested for up to 100 million random numbers, that the slope and y-intercept are 0.0 and 0.5 to a small tolerance (10^(-11)).
+Tested for up to 100 million random numbers so that the slope and y-intercept are 0.0 and 0.5 to a small tolerance (10^(-11)).
 
 # Left to do
 
-1. make work with AVX
+1. Check Real64, Int32, Real128, and Int64 in rkind, ikind, srkind, and sikind before execution
 2. make work with gfortran coarrays (OpenMP - shared memory)
-3. make work with ofx coarrays (OpenMPI - shared nodes on a network)
-4. For OpenMP and OpenMPI, block or restart the generator for each thread/image
+3. make work with ifx/lfortran/gfortran coarrays (OpenMP/OpenMPI)
+4. For OpenMP and OpenMPI, set a seed of the generator for each thread/image
