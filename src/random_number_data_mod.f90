@@ -5,39 +5,35 @@ Module random_number_data_mod
 ! Uniform Random Number Generator (rkind and srkind) in the interval [0,1)
 !
 ! Google AI: Combine two 64-bit xoshiroda256** generators to fill the 113-bit
-!            significand of an IEEE 754 binary128 float.
+!            significand of an IEEE 754 binary128 float.  Use SplitMix64 to
+!            generate the two 64 bit number shifted to fit properly.
 !
 ! Modified by Robert Singleterry, 2026-Nov-19 for Fortran 2023 and OOP
 !
 ! Usage:
 !
-! error = set_Seed (  ikind_Seed )
-! error = set_Seed ( sikind_Seed )
+! RN /PRN  : error = set_Seed (  ikind_Seed )
+! RNQ/PRNQ : error = set_Seed ( sikind_Seed )
 !
+! Impure:
 !  rkind : number = RND%RN  (    debug= )
 !  rkind : array  = RND%RN  ( N, debug= )
 ! srkind : number = RND%RNQ (    debug= )
 ! srkind : array  = RND%RNQ ( N, debug= )
 !
-!  error = 
-!
-!
-!
+! Pure:
 !  rkind : number = RND%PRN (          index )
 !  rkind : array  = RND%PRN ( N, start_index )
 ! srkind : number = RND%PRNQ(          index )
 ! srkind : array  = RND%PRNQ( N, start_index )
 !
-! The 64-bit (rkind) version calculates the 128-bit (srkind) version and truncates it to rkind.
-!    NOTE: the kinds are not checked, so it is assumed that
+! The 64-bit (rkind) versions calculate the 128-bit (srkind) versions and truncates it to rkind.
+!    NOTE: the kinds are not checked, so it is mandatory that
 !        rkind = Real64
 !       srkind = Real128
 !        ikind = Int32
 !       srkind = Int64
-! This needs to be checked upon usage
-!
-! RN  / RNQ  are impure
-! PRN / PRNQ are   pure
+! This needs to be checked upon usage and the right one chossen
 !
 !====================================================================================================
 !
