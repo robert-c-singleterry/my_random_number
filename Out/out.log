@@ -1,5 +1,17 @@
-Performing  rkind 5 random numbers
-Performing srkind 5 random numbers
- rkind random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
-srkind random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
- Test passed.
+Performing  rkind 5 impure random numbers
+Performing  rkind 5 impure random numbers with N=5
+Performing srkind 5 impure random numbers
+Performing srkind 5 impure random numbers with N=5
+Performing  rkind 5   pure random numbers
+Performing  rkind 5   pure random numbers with N=5
+Performing srkind 5   pure random numbers
+Performing srkind 5   pure random numbers with N=5
+N=1  rkind impure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
+N>1  rkind impure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
+N=1 srkind impure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
+N>1 srkind impure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   75267491
+N=1  rkind   pure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   24686921
+N>1  rkind   pure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   24686921
+N=1 srkind   pure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   24686921
+N>1 srkind   pure random number correlation converged to  1.0000000E-11 for m and converged to  1.0000000E-11 for b at N =   24686921
+Test passed.

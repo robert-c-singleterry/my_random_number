@@ -4,19 +4,21 @@ Program test
   Use random_number_data_mod
 !
   Implicit None
+!                                                                     +2147483647_ikind
+  Integer(KIND=ikind)                          :: i, N, cnt, cnt_max =  100000000
+  Integer(KIND=ikind)                          ::     seed_ikind  = 1234567890_ikind
+  Integer(KIND=sikind)                         :: SN, seed_sikind = 1234567890_sikind
 !
-  Integer(KIND=ikind)             :: i, N, cnt, cnt_max = 100000000
-  Integer(KIND=ikind)             :: seed_ikind      = 1234567890_ikind
-  Integer(KIND=sikind)            :: SN, seed_sikind = 1234567890_sikind
+  Real(KIND=rkind)                             ::  X,  Y,  X2,  XY,  M,  B,  R,  tol=1.0e-11_rkind
+  Real(KIND=srkind)                            :: SX, SY, SX2, SXY, SM, SB, SR, stol=1.0e-11_srkind
+  Real(KIND=rkind),  Allocatable, Dimension(:) :: Ndata_rkind
+  Real(KIND=srkind), Allocatable, Dimension(:) :: Ndata_srkind
+  Real(KIND=rkind),               Dimension(5) :: data_rkind,  answer_rkind,  panswer_rkind
+  Real(KIND=srkind),              Dimension(5) :: data_srkind, answer_srkind, panswer_srkind
 !
-  Real(KIND=rkind)                ::  X,  Y,  X2,  XY,  M,  B,  R,  tol=1.0e-11_rkind
-  Real(KIND=srkind)               :: SX, SY, SX2, SXY, SM, SB, SR, stol=1.0e-11_srkind
-  Real(KIND=rkind),  Dimension(5) :: data_rkind,  answer_rkind,  panswer_rkind
-  Real(KIND=srkind), Dimension(5) :: data_srkind, answer_srkind, panswer_srkind
+  Logical                                      :: debug = .false., print_out=.false.
 !
-  Logical                         :: debug = .false.
-!
-  Type ( Random_Number_Data )     :: RND
+  Type ( Random_Number_Data )                  :: RND
 !
 !****************************************************************************************************
 ! Set the rkind answers for impure
@@ -59,31 +61,39 @@ Program test
   panswer_srkind(5) = 4.4387994891547868420431724760689612416E-01_srkind
 !
 !****************************************************************************************************
+! Allocate memory
+!****************************************************************************************************
+!
+  Allocate ( Ndata_rkind (cnt_max) )
+  Allocate ( Ndata_srkind(cnt_max) )
+!
+!****************************************************************************************************
 ! Generate impure rkind pseudo-random numbers
 !****************************************************************************************************
 !
   Write ( *, '(a)' ) 'Performing  rkind 5 impure random numbers'
 !
-! Generate random numbers
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for RN()"
 !
-  data_rkind(1) = RND%RN ( Seed=seed_ikind, debug=debug )
-  If ( RND%get_RN_Init() ) Then
-     Do i = 2, 5
-        data_rkind(i) = RND%RN ( debug=debug )
-     End Do
-  Else
-     Error Stop "rkind Random number generator not initialized for impure"
-  End If
+  Do i = 1, 5
+     data_rkind(i) = RND%RN ( debug=debug )
+!print '(a,i1,a,1pe22.16,a)', '  answer_rkind(',i,') = ', data_rkind(i), '_rkind'
+  End Do
 !
-! Check the numbers
+  If ( Any ( absolute_rkind ( data_rkind, answer_rkind ) .gt. 1.0e-16_rkind ) ) Error Stop "5 RN() Test Failed."
 !
-  If ( Any ( absolute_rkind ( data_rkind, answer_rkind ) .gt. 1.0e-16_rkind ) ) Error Stop "RN() Test Failed."
+!****************************************************************************************************
+! Generate impure rkind pseudo-random numbers
+!****************************************************************************************************
 !
-! Reset the random number generator
+  Write ( *, '(a)' ) 'Performing  rkind 5 impure random numbers with N=5'
 !
-  If ( .not. RND%RN_Reset() ) Then
-     Error Stop "RN_Reset failed for RN"
-  End If
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for RN()"
+!
+  data_rkind = RND%RN ( 5_ikind )
+  If ( print_out ) print '(a,i1,a,1pe22.16,a)', ( '  answer_rkind(',i,') = ', data_rkind(i), '_rkind', i=1,5 )
+!
+  If ( Any ( absolute_rkind ( data_rkind, answer_rkind ) .gt. 1.0e-16_rkind ) ) Error Stop "N=5 RN() Test Failed."
 !
 !****************************************************************************************************
 ! Generate impure srkind pseudo-random numbers
@@ -91,26 +101,27 @@ Program test
 !
   Write ( *, '(a)' ) 'Performing srkind 5 impure random numbers'
 !
-! Generate random numbers
+  If ( .not. RND%set_Seed ( Seed_sikind ) ) Error Stop "set_Seed failed for RNQ()"
 !
-  data_srkind(1) = RND%RNQ ( Seed=seed_sikind, debug=debug )
-  If ( RND%get_RN_Init() ) Then
-     Do i = 2, 5
-        data_srkind(i) = RND%RNQ ( debug=debug )
-     End Do
-  Else
-     Error Stop "srkind Random number generator not initialized for impure"
-  End If
+  Do i = 1, 5
+     data_srkind(i) = RND%RNQ ( debug=debug )
+     If ( print_out ) print '(a,i1,a,1pe43.37,a)', '  answer_srkind(',i,') = ', data_srkind(i), '_srkind'
+  End Do
 !
-! Check the numbers
+  If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-37_srkind ) ) Error Stop "5 RNQ() Test Failed."
 !
-  If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-37_srkind ) ) Error Stop "RNQ() Test Failed."
+!****************************************************************************************************
+! Generate impure srkind pseudo-random numbers
+!****************************************************************************************************
 !
-! Reset the randon number generator
+  Write ( *, '(a)' ) 'Performing srkind 5 impure random numbers with N=5'
 !
-  If ( .not. RND%RN_Reset() ) Then
-     Error Stop "RN_Reset failed for RNQ"
-  End If
+  If ( .not. RND%set_Seed ( Seed_sikind ) ) Error Stop "set_Seed failed for RNQ()"
+!
+  data_srkind = RND%RNQ ( 5_sikind, debug=debug )
+  If ( print_out ) print '(a,i1,a,1pe43.37,a)', ( '  answer_srkind(',i,') = ', data_srkind(i), '_srkind', i=1,5 )
+!
+  If ( Any ( absolute_srkind ( data_srkind, answer_srkind ) .gt. 1.0e-37_srkind ) ) Error Stop "N=5 RNQ() Test Failed."
 !
 !****************************************************************************************************
 ! Generate pure rkind pseudo-random numbers
@@ -118,15 +129,27 @@ Program test
 !
   Write ( *, '(a)' ) 'Performing  rkind 5   pure random numbers'
 !
-! Generate random numbers
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for PRN()"
 !
   Do i = 1, 5
-     data_rkind(i) = RND%PRN ( seed_ikind, i )
+     data_rkind(i) = RND%PRN ( i )
+     If ( print_out ) print '(a,i1,a,1pe22.16,a)', '  answer_rkind(',i,') = ', data_rkind(i), '_rkind'
   End Do
 !
-! Check the numbers
+  If ( Any ( absolute_rkind ( data_rkind, panswer_rkind ) .gt. 1.0e-16_rkind ) ) Error Stop "5 PRN() Test Failed."
 !
-  If ( Any ( absolute_rkind ( data_rkind, panswer_rkind ) .gt. 1.0e-16_rkind ) ) Error Stop "PRN() Test Failed."
+!****************************************************************************************************
+! Generate pure rkind pseudo-random numbers
+!****************************************************************************************************
+!
+  Write ( *, '(a)' ) 'Performing  rkind 5   pure random numbers with N=5'
+!
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for PRN()"
+!
+  data_rkind = RND%PRN ( 5_ikind, 1_ikind )
+  If ( print_out ) print '(a,i1,a,1pe22.16,a)', ( '  answer_rkind(',i,') = ', data_rkind(i), '_rkind', i=1,5 )
+!
+  If ( Any ( absolute_rkind ( data_rkind, panswer_rkind ) .gt. 1.0e-16_rkind ) ) Error Stop "N=5 PRN() Test Failed."
 !
 !****************************************************************************************************
 ! Generate impure srkind pseudo-random numbers
@@ -134,22 +157,36 @@ Program test
 !
   Write ( *, '(a)' ) 'Performing srkind 5   pure random numbers'
 !
-! Generate random numbers
+  If ( .not. RND%set_Seed ( Seed_sikind ) ) Error Stop "set_Seed failed for PRNQ()"
 !
   Do i = 1, 5
-     data_srkind(i) = RND%PRNQ ( seed_sikind, Int(i,sikind) )
+     data_srkind(i) = RND%PRNQ ( Int(i,sikind) )
+     If ( print_out ) print '(a,i1,a,1pe43.37,a)', '  answer_srkind(',i,') = ', data_srkind(i), '_srkind'
   End Do
 !
-! Check the numbers
+  If ( Any ( absolute_srkind ( data_srkind, panswer_srkind ) .gt. 1.0e-37_srkind ) ) Error Stop "5 PRNQ() Test Failed."
 !
-  If ( Any ( absolute_srkind ( data_srkind, panswer_srkind ) .gt. 1.0e-37_srkind ) ) Error Stop "PRNQ() Test Failed."
+!****************************************************************************************************
+! Generate impure srkind pseudo-random numbers
+!****************************************************************************************************
+!
+  Write ( *, '(a)' ) 'Performing srkind 5   pure random numbers with N=5'
+!
+  If ( .not. RND%set_Seed ( Seed_sikind ) ) Error Stop "set_Seed failed for PRNQ()"
+!
+  data_srkind = RND%PRNQ ( 5_sikind, 1_sikind )
+  If ( print_out ) print '(a,i1,a,1pe43.37,a)', ( '  answer_srkind(',i,') = ', data_srkind(i), '_srkind', i=1,5 )
+!
+  If ( Any ( absolute_srkind ( data_srkind, panswer_srkind ) .gt. 1.0e-37_srkind ) ) Error Stop "N=5 PRNQ() Test Failed."
 !
 !****************************************************************************************************
 ! Generate rkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
 !****************************************************************************************************
 !
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for RN() slope/intercept"
+!
   N = 1_ikind
-  R = RND%RN ( Seed=seed_ikind, debug=debug )
+  R = RND%RN ( debug=debug )
   cnt = 1_ikind
   X  = 0.0_rkind
   Y  = 0.0_rkind
@@ -163,7 +200,7 @@ Program test
      M  = ( Real(N,rkind)*XY - X*Y ) / ( Real(N,rkind)*X2 - X*X )
      B  = ( Y - M*X ) / Real(N,rkind)
      If ( ( abs(M) .lt. tol )  .and.  ( abs(B-0.5_rkind) .lt. tol ) ) Then
-        Write ( *, '(2(a,1pe14.7),a,i10)' ) ' rkind impure random number correlation converged to ', tol, ' for m and converged to ', tol, ' for b at N = ', N
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N=1  rkind impure random number correlation converged to ', tol, ' for m and converged to ', tol, ' for b at N = ', N
         Exit
      Else
         N = N + 1_ikind
@@ -177,53 +214,16 @@ Program test
      End If
   End Do
 !
-  If ( .not. RND%RN_Reset() ) Then
-     Error Stop "RN_Reset failed for srkind M and B"
-  End If
-!
-!****************************************************************************************************
-! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
-!****************************************************************************************************
-!
-  SN = 1_sikind
-  SR = RND%RNQ ( Seed=seed_sikind, debug=debug )
-  cnt = 1_ikind
-  SX  = 0.0_rkind
-  SY  = 0.0_rkind
-  SX2 = 0.0_rkind
-  SXY = 0.0_rkind
-  Do
-     SX  = SX  + ( Real(SN,srkind)                   )
-     SY  = SY  + (      SR                           )
-     SX2 = SX2 + ( Real(SN,srkind) * Real(SN,srkind) )
-     SXY = SXY + ( Real(SN,srkind) *      SR         )
-     SM  = ( Real(SN,srkind)*SXY - SX*SY ) / ( Real(SN,srkind)*SX2 - SX*SX )
-     SB  = ( SY - SM*SX ) / Real(SN,srkind)
-     If ( ( abs(SM) .lt. stol )  .and.  ( abs(SB-0.5_srkind) .lt. stol ) ) Then
-        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'srkind impure random number correlation converged to ', stol, ' for m and converged to ', stol, ' for b at N = ', SN
-        Exit
-     Else
-        SN = SN + 1_sikind
-        SR = RND%RNQ ( debug=debug )
-        cnt = cnt + 1_ikind
-        If ( cnt .ge. cnt_max ) Then
-           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
-           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', sm, sb
-           Exit
-        End If
-     End If
-  End Do
-!
-  If ( .not. RND%RN_Reset() ) Then
-     Error Stop "RN_Reset failed for srkind M and B"
-  End If
-!
 !****************************************************************************************************
 ! Generate rkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
 !****************************************************************************************************
 !
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for RN() slope/intercept with N=cnt_max"
+!
+  Ndata_rkind = RND%RN ( cnt_max, debug=debug )
+!
   N = 1_ikind
-  R = RND%PRN ( seed_ikind, N )
+  R = Ndata_rkind(N)
   cnt = 1_ikind
   X  = 0.0_rkind
   Y  = 0.0_rkind
@@ -237,11 +237,11 @@ Program test
      M  = ( Real(N,rkind)*XY - X*Y ) / ( Real(N,rkind)*X2 - X*X )
      B  = ( Y - M*X ) / Real(N,rkind)
      If ( ( abs(M) .lt. tol )  .and.  ( abs(B-0.5_rkind) .lt. tol ) ) Then
-        Write ( *, '(2(a,1pe14.7),a,i10)' ) ' rkind   pure random number correlation converged to ', tol, ' for m and converged to ', tol, ' for b at N = ', N
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N>1  rkind impure random number correlation converged to ', tol, ' for m and converged to ', tol, ' for b at N = ', N
         Exit
      Else
         N = N + 1_ikind
-        R = RND%PRN ( seed_ikind, N )
+        R = Ndata_rkind(N)
         cnt = cnt + 1_ikind
         If ( cnt .ge. cnt_max ) Then
            Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
@@ -255,8 +255,10 @@ Program test
 ! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
 !****************************************************************************************************
 !
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for RNQ() slope/intercept"
+!
   SN = 1_sikind
-  SR = RND%PRNQ ( seed_sikind, SN )
+  SR = RND%RNQ ( debug=debug )
   cnt = 1_ikind
   SX  = 0.0_rkind
   SY  = 0.0_rkind
@@ -270,11 +272,192 @@ Program test
      SM  = ( Real(SN,srkind)*SXY - SX*SY ) / ( Real(SN,srkind)*SX2 - SX*SX )
      SB  = ( SY - SM*SX ) / Real(SN,srkind)
      If ( ( abs(SM) .lt. stol )  .and.  ( abs(SB-0.5_srkind) .lt. stol ) ) Then
-        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'srkind   pure random number correlation converged to ', stol, ' for m and converged to ', stol, ' for b at N = ', SN
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N=1 srkind impure random number correlation converged to ', stol, ' for m and converged to ', stol, ' for b at N = ', SN
         Exit
      Else
         SN = SN + 1_sikind
-        SR = RND%PRNQ ( seed_sikind, SN )
+        SR = RND%RNQ ( debug=debug )
+        cnt = cnt + 1_ikind
+        If ( cnt .ge. cnt_max ) Then
+           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
+           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', sm, sb
+           Exit
+        End If
+     End If
+  End Do
+!
+!****************************************************************************************************
+! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!****************************************************************************************************
+!
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for RNQ() slope/intercept for N=cnt_max"
+!
+  Ndata_srkind = RND%RNQ ( Int(cnt_max,sikind), debug=debug )
+!
+  SN = 1_sikind
+  SR = Ndata_srkind(SN)
+  cnt = 1_ikind
+  SX  = 0.0_rkind
+  SY  = 0.0_rkind
+  SX2 = 0.0_rkind
+  SXY = 0.0_rkind
+  Do
+     SX  = SX  + ( Real(SN,srkind)                   )
+     SY  = SY  + (      SR                           )
+     SX2 = SX2 + ( Real(SN,srkind) * Real(SN,srkind) )
+     SXY = SXY + ( Real(SN,srkind) *      SR         )
+     SM  = ( Real(SN,srkind)*SXY - SX*SY ) / ( Real(SN,srkind)*SX2 - SX*SX )
+     SB  = ( SY - SM*SX ) / Real(SN,srkind)
+     If ( ( abs(SM) .lt. stol )  .and.  ( abs(SB-0.5_srkind) .lt. stol ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N>1 srkind impure random number correlation converged to ', stol, ' for m and converged to ', stol, ' for b at N = ', SN
+        Exit
+     Else
+        SN = SN + 1_sikind
+        SR = Ndata_srkind(SN)
+        cnt = cnt + 1_ikind
+        If ( cnt .ge. cnt_max ) Then
+           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
+           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', sm, sb
+           Exit
+        End If
+     End If
+  End Do
+!
+!****************************************************************************************************
+! Generate rkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!****************************************************************************************************
+!
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for PRN() slope/intercept"
+!
+  N = 1_ikind
+  R = RND%PRN ( N )
+  cnt = 1_ikind
+  X  = 0.0_rkind
+  Y  = 0.0_rkind
+  X2 = 0.0_rkind
+  XY = 0.0_rkind
+  Do
+     X  = X  + ( Real(N,rkind)                 )
+     Y  = Y  + (      R                        )
+     X2 = X2 + ( Real(N,rkind) * Real(N,rkind) )
+     XY = XY + ( Real(N,rkind) *      R        )
+     M  = ( Real(N,rkind)*XY - X*Y ) / ( Real(N,rkind)*X2 - X*X )
+     B  = ( Y - M*X ) / Real(N,rkind)
+     If ( ( abs(M) .lt. tol )  .and.  ( abs(B-0.5_rkind) .lt. tol ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N=1  rkind   pure random number correlation converged to ', tol, ' for m and converged to ', tol, ' for b at N = ', N
+        Exit
+     Else
+        N = N + 1_ikind
+        R = RND%PRN ( N )
+        cnt = cnt + 1_ikind
+        If ( cnt .ge. cnt_max ) Then
+           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
+           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', m, b
+           Exit
+        End If
+     End If
+  End Do
+!
+!****************************************************************************************************
+! Generate rkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!****************************************************************************************************
+!
+  If ( .not. RND%set_Seed ( Seed_ikind ) ) Error Stop "set_Seed failed for PRN() slope/intercept with N=cnt_max"
+!
+  Ndata_rkind = RND%PRN ( cnt_max, 1_ikind )
+!
+  N = 1_ikind
+  R = Ndata_rkind(N)
+  cnt = 1_ikind
+  X  = 0.0_rkind
+  Y  = 0.0_rkind
+  X2 = 0.0_rkind
+  XY = 0.0_rkind
+  Do
+     X  = X  + ( Real(N,rkind)                 )
+     Y  = Y  + (      R                        )
+     X2 = X2 + ( Real(N,rkind) * Real(N,rkind) )
+     XY = XY + ( Real(N,rkind) *      R        )
+     M  = ( Real(N,rkind)*XY - X*Y ) / ( Real(N,rkind)*X2 - X*X )
+     B  = ( Y - M*X ) / Real(N,rkind)
+     If ( ( abs(M) .lt. tol )  .and.  ( abs(B-0.5_rkind) .lt. tol ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N>1  rkind   pure random number correlation converged to ', tol, ' for m and converged to ', tol, ' for b at N = ', N
+        Exit
+     Else
+        N = N + 1_ikind
+        R = Ndata_rkind(N)
+        cnt = cnt + 1_ikind
+        If ( cnt .ge. cnt_max ) Then
+           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
+           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', m, b
+           Exit
+        End If
+     End If
+  End Do
+!
+!****************************************************************************************************
+! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!****************************************************************************************************
+!
+  If ( .not. RND%set_Seed ( Seed_sikind ) ) Error Stop "set_Seed failed for PRNQ() slope/intercept"
+!
+  SN = 1_sikind
+  SR = RND%PRNQ ( SN )
+  cnt = 1_ikind
+  SX  = 0.0_rkind
+  SY  = 0.0_rkind
+  SX2 = 0.0_rkind
+  SXY = 0.0_rkind
+  Do
+     SX  = SX  + ( Real(SN,srkind)                   )
+     SY  = SY  + (      SR                           )
+     SX2 = SX2 + ( Real(SN,srkind) * Real(SN,srkind) )
+     SXY = SXY + ( Real(SN,srkind) *      SR         )
+     SM  = ( Real(SN,srkind)*SXY - SX*SY ) / ( Real(SN,srkind)*SX2 - SX*SX )
+     SB  = ( SY - SM*SX ) / Real(SN,srkind)
+     If ( ( abs(SM) .lt. stol )  .and.  ( abs(SB-0.5_srkind) .lt. stol ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N=1 srkind   pure random number correlation converged to ', stol, ' for m and converged to ', stol, ' for b at N = ', SN
+        Exit
+     Else
+        SN = SN + 1_sikind
+        SR = RND%PRNQ ( SN )
+        cnt = cnt + 1_ikind
+        If ( cnt .ge. cnt_max ) Then
+           Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max
+           Write ( *, '(a,2(1pe30.17))' ) 'M and B are ', sm, sb
+           Exit
+        End If
+     End If
+  End Do
+!
+!****************************************************************************************************
+! Generate srkind pseudo-random numbers and run until the slope of a least squares line through the data is zero and the intercept is 0.5
+!****************************************************************************************************
+!
+  If ( .not. RND%set_Seed ( Seed_sikind ) ) Error Stop "set_Seed failed for PRNQ() slope/intercept with N=cnt_max"
+!
+  Ndata_srkind = RND%PRNQ ( Int(cnt_max,sikind), 1_sikind )
+!
+  SN = 1_sikind
+  SR = Ndata_srkind(SN)
+  cnt = 1_ikind
+  SX  = 0.0_rkind
+  SY  = 0.0_rkind
+  SX2 = 0.0_rkind
+  SXY = 0.0_rkind
+  Do
+     SX  = SX  + ( Real(SN,srkind)                   )
+     SY  = SY  + (      SR                           )
+     SX2 = SX2 + ( Real(SN,srkind) * Real(SN,srkind) )
+     SXY = SXY + ( Real(SN,srkind) *      SR         )
+     SM  = ( Real(SN,srkind)*SXY - SX*SY ) / ( Real(SN,srkind)*SX2 - SX*SX )
+     SB  = ( SY - SM*SX ) / Real(SN,srkind)
+     If ( ( abs(SM) .lt. stol )  .and.  ( abs(SB-0.5_srkind) .lt. stol ) ) Then
+        Write ( *, '(2(a,1pe14.7),a,i10)' ) 'N>1 srkind   pure random number correlation converged to ', stol, ' for m and converged to ', stol, ' for b at N = ', SN
+        Exit
+     Else
+        SN = SN + 1_sikind
+        SR = Ndata_srkind(SN)
         cnt = cnt + 1_ikind
         If ( cnt .ge. cnt_max ) Then
            Write ( *, '(a,i10)' ) 'The number of points has exceeded ', cnt_max

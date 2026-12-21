@@ -41,7 +41,7 @@ Contains
 !
 !****************************************************************************************************
 !
-  Module Procedure RN
+  Module Procedure RN_1
 !
      Logical :: yes
 !
@@ -51,26 +51,28 @@ Contains
         yes = .false.
      End If
 !
-     If ( Present(Seed) ) Then
-        If ( RNQ_Init ( RND, Int ( Seed, sikind ) ) ) Then
-           If ( yes ) Write ( *, '(a,i20)' ) 'RN: RNQ_Init with seed = ', Seed
-        Else
-           Error Stop "RN: RNQ_Init failed"
-        End If
-     End If
-!
      If ( RND%Initialized ) Then
-        res = Real ( RND%RNQ(), rkind )
+        res = Real ( RND%RNQ ( debug=yes ), rkind )
         If ( yes ) Write ( *, '(a,1pe26.16)' ) '16 digit random number used = ', res
      Else
-        Error Stop "RN: Random Number Generator not initialized"
+        Error Stop "RN: Random Number Generator not initialized use set_iSeed first"
      End If
 !
-  End Procedure RN
+  End Procedure RN_1
 !
 !****************************************************************************************************
 !
-  Module Procedure RNQ
+  Module Procedure RN_N
+     Integer(KIND=ikind) :: i
+     Allocate ( res(N) )
+     Do i = 1, N
+        res(i) = RND%RN_1 ( debug=debug )
+     End Do
+  End Procedure RN_N
+!
+!****************************************************************************************************
+!
+  Module Procedure RNQ_1
 !
      Integer(KIND=sikind) :: r_hi, r_lo
      Logical              :: yes
@@ -79,14 +81,6 @@ Contains
         yes = debug
      Else
         yes = .false.
-     End If
-!
-     If ( Present ( Seed ) ) Then
-        If ( RNQ_Init ( RND, Seed ) ) Then
-           If ( yes ) Write ( *, '(a,i20)' ) 'RN: RNQ_Init with seed = ', Seed
-        Else
-           Error Stop "RNQ: RNQ_Init failed"
-        End If
      End If
 !
      If ( RND%Initialized ) Then
@@ -104,28 +98,50 @@ Contains
 !
      Else
 !
-        Error Stop "RNQ: Random Number Generator not initialized"
+        Error Stop "RNQ: Random Number Generator not initialized use set_iSeed first"
 !
      End If
 !
-   End Procedure RNQ
+   End Procedure RNQ_1
 !
 !****************************************************************************************************
 !
-  Module Procedure PRN
-!
-     res = Real ( RND%PRNQ ( seed, index ), rkind )
-!
-  End Procedure PRN
+  Module Procedure RNQ_N
+     Integer(KIND=sikind) :: i
+     Allocate ( res(N) )
+     Do i = 1, N
+        res(i) = RND%RNQ_1 ( debug=debug )
+     End Do
+  End Procedure RNQ_N
 !
 !****************************************************************************************************
 !
-  Module Procedure PRNQ
+  Module Procedure PRN_1
+!
+     res = Real ( RND%PRNQ_1 ( Int(index,sikind) ), rkind )
+!
+  End Procedure PRN_1
+!
+!****************************************************************************************************
+!
+  Module Procedure PRN_N
+!
+     Integer(KIND=ikind) :: i
+     Allocate ( res(N) )
+     Do Concurrent ( i = 1:N ) Default ( none ) Shared ( start_index )
+        res(i) = Real ( RND%PRNQ_1 ( Int(i,sikind)+Int(start_index,sikind)-1_sikind ), rkind )
+     End Do
+!
+  End Procedure PRN_N
+!
+!****************************************************************************************************
+!
+  Module Procedure PRNQ_1
 !
      Integer(KIND=sikind) :: local_state, h1, h2
      Real(KIND=srkind)    :: hi, lo
 !
-     local_state = seed + index * Seed1
+     local_state = RND%Seed + index * Seed1
 !
      h1 = PSplitMix64 ( local_state )
      h2 = PSplitMix64 ( h1 + Seed4  )
@@ -135,56 +151,64 @@ Contains
 !
      res = ( hi + lo ) * Pscale_lo
 !
-   End Procedure PRNQ
+   End Procedure PRNQ_1
 !
 !****************************************************************************************************
 !
-   Module Procedure get_RN_Init
-      ans = RND%Initialized
-   End Procedure get_RN_Init
+  Module Procedure PRNQ_N
+!
+     Integer(KIND=sikind) :: i
+     Allocate ( res(N) )
+     Do Concurrent ( i = 1:N ) Default ( none )
+        res(i) = Real ( RND%PRNQ_1 ( start_index+i-1_sikind ), srkind )
+     End Do
+!
+  End Procedure PRNQ_N
 !
 !****************************************************************************************************
 !
-   Module Procedure RN_Reset
+  Module Procedure set_iSeed
       Success = .false.
-      If ( .not. RND%gen_hi%Reset() ) Then
-         Write ( *, '(a)' ) 'gen_hi%Reset failed'
+      If ( .not. RND%set_siSeed ( Int ( Seed, sikind ) ) ) Then
+         Write ( *, '(a)' ) 'set_iSeed: set_siSeed failed'
          Return
       End If
-      If ( .not. RND%gen_lo%Reset() ) Then
-         Write ( *, '(a)' ) 'gen_lo%Reset failed'
-         Return
-      End If
-      RND%Initialized = .false.
       Success = .true.
-   End Procedure RN_Reset
+  End Procedure set_iSeed
 !
 !****************************************************************************************************
 !
-  Function RNQ_Init ( this, Seed ) Result ( Success )
+  Module Procedure set_siSeed
 !
-    Implicit None
+     Integer(KIND=ikind) :: i
 !
-    Type ( Random_Number_Data ), Intent(inout) :: this
-    Integer(KIND=sikind),        Intent(in)    :: Seed
-    Logical                                    :: Success
+     Success = .false.
 !
-    Integer(KIND=ikind)                        :: i
+     RND%Initialized = .false.
 !
-    Success          = .false.
-    this%Initialized = .false.
+     RND%Seed = Seed
 !
-    Do i = 1, 4
-       this%gen_hi%s(i) = splitmix64(Seed)
-    End Do
-    Do i = 1, 4
-       this%gen_lo%s(i) = splitmix64(Seed)
-    End Do
+     If ( .not. RND%gen_hi%Reset() ) Then
+        Write ( *, '(a)' ) 'gen_hi%Reset failed'
+        Return
+     End If
+     If ( .not. RND%gen_lo%Reset() ) Then
+        Write ( *, '(a)' ) 'gen_lo%Reset failed'
+        Return
+     End If
 !
-    this%Initialized = .true.
-    Success          = .true.
+     Do i = 1, 4
+        RND%gen_hi%s(i) = splitmix64(RND%Seed)
+     End Do
+     Do i = 1, 4
+        RND%gen_lo%s(i) = splitmix64(RND%Seed)
+     End Do
 !
-  End Function RNQ_Init
+     RND%Initialized = .true.
+!
+     Success = .true.
+!
+  End Procedure set_siSeed
 !
 !****************************************************************************************************
 !

@@ -9,11 +9,24 @@ Module random_number_data_mod
 !
 ! Modified by Robert Singleterry, 2026-Nov-19 for Fortran 2023 and OOP
 !
-! Usage (absolute arguments, not optional):
-! rkind : number = RND%RN  ()
-! srkind: number = RND%RNQ ()
-! rkind : number = RND%PRN ( seed, iteration )
-! srkind: number = RND%PRNQ( seed, iteration )
+! Usage:
+!
+! error = set_Seed (  ikind_Seed )
+! error = set_Seed ( sikind_Seed )
+!
+!  rkind : number = RND%RN  (    debug= )
+!  rkind : array  = RND%RN  ( N, debug= )
+! srkind : number = RND%RNQ (    debug= )
+! srkind : array  = RND%RNQ ( N, debug= )
+!
+!  error = 
+!
+!
+!
+!  rkind : number = RND%PRN (          index )
+!  rkind : array  = RND%PRN ( N, start_index )
+! srkind : number = RND%PRNQ(          index )
+! srkind : array  = RND%PRNQ( N, start_index )
 !
 ! The 64-bit (rkind) version calculates the 128-bit (srkind) version and truncates it to rkind.
 !    NOTE: the kinds are not checked, so it is assumed that
@@ -23,8 +36,8 @@ Module random_number_data_mod
 !       srkind = Int64
 ! This needs to be checked upon usage
 !
-! RN /RNQ  are impure
-! PRN/PRNQ are   pure
+! RN  / RNQ  are impure
+! PRN / PRNQ are   pure
 !
 !====================================================================================================
 !
@@ -66,6 +79,7 @@ Module random_number_data_mod
      Procedure, Public  :: Xoshiro_Next
      Procedure, Public  :: Reset
   End Type Xoshiro256ss_Data
+!
   Interface
 !
      Module Impure Elemental Function Xoshiro_Next ( this ) Result ( res )
@@ -88,6 +102,8 @@ Module random_number_data_mod
 !
      Private
 !
+     Integer(KIND=sikind)       :: Seed
+!
      Logical                    :: Initialized = .false.
 !
      Type ( Xoshiro256ss_Data ) :: gen_hi
@@ -95,10 +111,20 @@ Module random_number_data_mod
 !
   Contains
 !
-     Procedure, Public  :: RN,  PRN
-     Procedure, Public  :: RNQ, PRNQ
-     Procedure, Public  :: get_RN_Init
-     Procedure, Public  :: RN_Reset
+     Procedure, Private ::             set_iSeed, set_siSeed
+     Generic,   Public  :: set_Seed => set_iSeed, set_siSeed
+!
+     Procedure, Private ::             RN_1,   RN_N
+     Generic,   Public  :: RN       => RN_1,   RN_N
+!
+     Procedure, Private ::             RNQ_1,  RNQ_N
+     Generic,   Public  :: RNQ      => RNQ_1,  RNQ_N
+!
+     Procedure, Private ::             PRN_1,  PRN_N
+     Generic,   Public  :: PRN      => PRN_1,  PRN_N
+!
+     Procedure, Private ::             PRNQ_1, PRNQ_N
+     Generic,   Public  :: PRNQ     => PRNQ_1, PRNQ_N
 !
   End Type Random_Number_Data
 !
@@ -106,47 +132,97 @@ Module random_number_data_mod
 !
   Interface
 !
-     Module Function RN ( RND, Seed, debug ) Result ( res )
+!****************************************************************************************************
+! Impure ancillary functions
+!****************************************************************************************************
+!
+     Module Function set_iSeed ( RND, Seed ) Result ( Success )
+       Implicit None
+       Class ( Random_Number_Data ), Intent(out) :: RND
+       Integer(KIND=ikind),          Intent(in)  :: Seed
+       Logical                                   :: Success
+     End Function set_iSeed
+!
+     Module Function set_siSeed ( RND, Seed ) Result ( Success )
+       Implicit None
+       Class ( Random_Number_Data ), Intent(out) :: RND
+       Integer(KIND=sikind),         Intent(in)  :: Seed
+       Logical                                   :: Success
+     End Function set_siSeed
+!
+!****************************************************************************************************
+! Impure 64-bit results rkind
+!****************************************************************************************************
+!
+     Module Function RN_1 ( RND, debug ) Result ( res )
        Implicit None
        Class ( Random_Number_Data ),  Intent(inout) :: RND
-       Integer(KIND=ikind), Optional, Intent(in)    :: Seed
        Logical,             Optional, Intent(in)    :: debug
        Real(KIND=rkind)                             :: res
-     End Function RN
+     End Function RN_1
 !
-     Module Function RNQ ( RND, Seed, debug ) Result ( res )
+     Module Function RN_N ( RND, N, debug ) Result ( res )
+       Implicit None
+       Class ( Random_Number_Data ),  Intent(inout) :: RND
+       Integer(KIND=ikind),           Intent(in)    :: N
+       Logical,             Optional, Intent(in)    :: debug
+       Real(KIND=rkind), Allocatable, Dimension(:)  :: res
+     End Function RN_N
+!
+!****************************************************************************************************
+! Impure 128-bit results srkind
+!****************************************************************************************************
+!
+     Module Function RNQ_1 ( RND, debug ) Result ( res )
        Implicit None
        Class ( Random_Number_Data ),   Intent(inout) :: RND
-       Integer(KIND=sikind), Optional, Intent(in)    :: Seed
        Logical,              Optional, Intent(in)    :: debug
        Real(KIND=srkind)                             :: res
-     End Function RNQ
+     End Function RNQ_1
 !
-     Module Pure Function PRN ( RND, Seed, index ) Result ( res )
+     Module Function RNQ_N ( RND, N, debug ) Result ( res )
+       Implicit None
+       Class ( Random_Number_Data ),   Intent(inout) :: RND
+       Integer(KIND=sikind),           Intent(in)    :: N
+       Logical,              Optional, Intent(in)    :: debug
+       Real(KIND=srkind), Allocatable, Dimension(:)  :: res
+     End Function RNQ_N
+!
+!****************************************************************************************************
+! Pure 64-bit results rkind
+!****************************************************************************************************
+!
+     Module Pure Function PRN_1 ( RND, index ) Result ( res )
        Implicit None
        Class ( Random_Number_Data ),  Intent(in) :: RND
-       Integer(KIND=ikind),           Intent(in) :: Seed, index
+       Integer(KIND=ikind),           Intent(in) :: index
        Real(KIND=rkind)                          :: res
-     End Function PRN
+     End Function PRN_1
 !
-     Module Pure Function PRNQ ( RND, Seed, index ) Result ( res )
+     Module Pure Function PRN_N ( RND, N, start_index ) Result ( res )
+       Implicit None
+       Class ( Random_Number_Data ),    Intent(in) :: RND
+       Integer(KIND=ikind),             Intent(in) :: N, start_index
+       Real(KIND=rkind), Allocatable, Dimension(:) :: res
+     End Function PRN_N
+!
+!****************************************************************************************************
+! Pure 128-bit results rkind
+!****************************************************************************************************
+!
+     Module Pure Function PRNQ_1 ( RND, index ) Result ( res )
        Implicit None
        Class ( Random_Number_Data ), Intent(in) :: RND
-       Integer(KIND=sikind),         Intent(in) :: Seed, index
+       Integer(KIND=sikind),         Intent(in) :: index
        Real(KIND=srkind)                        :: res
-     End Function PRNQ
+     End Function PRNQ_1
 !
-     Module Pure Function get_RN_Init ( RND ) Result ( ans )
+     Module Pure Function PRNQ_N ( RND, N, start_index ) Result ( res )
        Implicit None
-       Class ( Random_Number_Data ), Intent(in) :: RND
-       Logical                                  :: ans
-     End Function get_RN_Init
-!
-     Module Function RN_Reset ( RND ) Result ( Success )
-       Implicit None
-       Class ( Random_Number_Data ), Intent(inout) :: RND
-       Logical                                     :: Success
-     End Function RN_Reset
+       Class ( Random_Number_Data ),     Intent(in) :: RND
+       Integer(KIND=sikind),             Intent(in) :: N, start_index
+       Real(KIND=srkind), Allocatable, Dimension(:) :: res
+     End Function PRNQ_N
 !
   End Interface
 !
